@@ -13,9 +13,9 @@ public partial class SettingsPage
     private void BuildCaptureBorderSection()
     {
         var sec = new StackPanel();
-        sec.Children.Add(Section("キャプチャ窓の枠"));
+        sec.Children.Add(Section(Lang.T("キャプチャ窓の枠", "Capture frame")));
 
-        _borderColorRow = new SettingRow("枠の色", "", MakeColorRow("capture_border_color", out _borderColorSwatch, out _borderColorBox));
+        _borderColorRow = new SettingRow(Lang.T("枠の色", "Frame color"), "", MakeColorRow("capture_border_color", out _borderColorSwatch, out _borderColorBox));
 
         _borderAlphaLbl = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         _borderAlphaSlider = new Slider
@@ -37,16 +37,16 @@ public partial class SettingsPage
         var alphaCtl = new StackPanel { Orientation = Orientation.Horizontal };
         alphaCtl.Children.Add(_borderAlphaSlider);
         alphaCtl.Children.Add(_borderAlphaLbl);
-        var alphaRow = new SettingRow("枠の不透明度", "", alphaCtl);
+        var alphaRow = new SettingRow(Lang.T("枠の不透明度", "Frame opacity"), "", alphaCtl);
 
-        _borderPxNum = AddNum(null, "枠の太さ", "capture_border_px", 1, 16, true, CaptureBorder.DefaultPx,
+        _borderPxNum = AddNum(null, Lang.T("枠の太さ", "Frame thickness"), "capture_border_px", 1, 16, true, CaptureBorder.DefaultPx,
                               () => _cfg.Root, null, "BorderPxBox");
-        _borderPxNum.Row.SetDesc("1〜16（物理px）");
-        _borderPxNum.RangeText = "1〜16（物理px）";
+        _borderPxNum.Row.SetDesc(Lang.T("1〜16（物理px）", "1–16 (physical px)"));
+        _borderPxNum.RangeText = Lang.T("1〜16（物理px）", "1–16 (physical px)");
 
-        var reset = new Button { Content = "既定に戻す", Name = "BorderReset" };
+        var reset = new Button { Content = Lang.T("既定に戻す", "Reset to default"), Name = "BorderReset" };
         reset.Click += (_, _) => ResetCaptureBorder();
-        var resetRow = new SettingRow("枠を既定に戻す", "既定: #0067C0・0.70・4px", reset);
+        var resetRow = new SettingRow(Lang.T("枠を既定に戻す", "Reset frame"), Lang.T("既定: #0067C0・0.70・4px", "Default: #0067C0 · 0.70 · 4px"), reset);
 
         sec.Children.Add(MakeGroupCard(_borderColorRow, alphaRow, _borderPxNum.Row, resetRow));
         Pane(CatDisplay).Children.Add(MakeExpertWrap(sec));

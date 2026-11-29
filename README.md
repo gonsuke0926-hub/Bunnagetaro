@@ -1,83 +1,86 @@
-# スクショはローカルAIにぶん投げろ！ v1.4.3
+# Throw screenshots at local LLMs! v1.5.0
 
-**囲った範囲の画像を PC の AI（Ollama）に送り、答えをキャプチャ枠の中に透過表示する Windows 向けツールです。**
+**English** | [日本語](README.ja.md)
 
-![英文記事を範囲ドラッグで囲むと、各区画の元の位置に日本語訳や OCR 結果が重なって表示される](docs/images/demo_layout.webp)
+**A Windows tool that throws the image inside an on-screen frame at local LLMs running on your PC (Ollama), and shows the answer transparently right inside the capture frame.**
 
-画像は、プリセットごとに設定した指示（プロンプト）と一緒に送ります。翻訳・OCR・数式・表の読み取りなどに使えます。内蔵 OCR（PP-OCRv6）で読み取った文字を送ることもでき、OCR だけなら Ollama なしでも使えます。  
-答えはそのままクリップボードにコピーでき、枠の外に表示することもできます。  
-ゲーム・PDF・動画・Web ページ・ほかのアプリなど、画面に映るものなら何でも対象にできます。
+![Drag over an English article and the translation or OCR result appears on top of each region, at its original position](docs/images/demo_layout.webp)
 
-## できること
+The image is sent together with the instructions (prompt) set for each preset. Use it for translation, OCR, formulas, tables and more. You can also send text read by the built-in OCR (PP-OCRv6); OCR alone works without Ollama.  
+Answers can be copied to the clipboard as they arrive, and can also be shown outside the frame.  
+Anything on your screen works: games, PDFs, videos, web pages, other apps.
 
-最初から4つのプリセットを用意しています。
+## What it does
 
-- **翻訳**: 枠の中の文字を読み取り、日本語に翻訳します。
-- **OCR**: 枠の中の文字を読み取り、テキストにします（Ollama 不要）。
-- **数式**: 数式を読み取り、LaTeX や画像でコピーできます。
-- **表**: 表を読み取り、Excel にそのまま貼れる形でコピーできます。
+Four presets are ready from the start.
 
-| 数式（LaTeX や画像でコピー） | 表（Excel にそのまま貼れる形でコピー） |
+- **Translate**: reads the text in the frame and translates it (into English when the display language is English, into Japanese when it is Japanese).
+- **OCR**: reads the text in the frame as plain text (no Ollama needed).
+- **Formula**: reads formulas so you can copy them as LaTeX or as an image.
+- **Table**: reads tables so you can paste them straight into Excel.
+
+| Formula (copy as LaTeX or image) | Table (paste straight into Excel) |
 | :---: | :---: |
-| ![数式を範囲ドラッグで読み取り、右クリックの画像コピーでペイントへ貼り付ける](docs/images/demo_formula.webp) | ![見出しが2段でセル結合と脚注の上付きのある表を読み取り、Excel に表のまま貼り付ける](docs/images/demo_table.webp) |
+| ![Read a formula with Select area and paste it into Paint with the right-click image copy](docs/images/demo_formula.webp) | ![Read a table with two-row headers, merged cells and superscript footnotes, and paste it into Excel as a table](docs/images/demo_table.webp) |
 
-設定で、いろいろ自由に変えられます。
+Many things can be changed in Settings:
 
-- 使う AI モデルや指示を変える・自分用のプリセットを作る
-- 画面の区画を自動で検出し、枠の中では元の文字の位置に重ねて表示する（内蔵 OCR・VLM のどちらでも利用可能）
-- 枠の中と外窓それぞれの背景色・文字色・不透明度を設定する
-- 文字起こししてから AI に渡すか、画像のまま画像対応の AI（VLM）に渡すかを選ぶ
-- 画面が止まったら自動で読み取る・答えを自動でコピーする・答えに続けて質問する・タスクトレイに常駐する など
+- Change the model and instructions, or make your own presets
+- Detect regions on screen automatically and show the result on top of the original text inside the frame (with the built-in OCR or a VLM)
+- Set background color, text color and opacity separately for inside the frame and the outer window
+- Choose whether to transcribe first and send text to the LLM, or send the image as is to a vision model (VLM)
+- Throw automatically when the screen stops changing, copy answers automatically, ask follow-up questions, minimize to the system tray, and more
+- Switch the display language (Auto / 日本語 / English; Auto follows the Windows language)
 
-## こんな時に
+## Good for
 
-- 翻訳されていないゲームで、台詞が取り出せない場面や、壁・看板など絵の中の文字を読みたい
-- 論文・教科書の数式や表を、LaTeX や表として取り出したい
+- Reading lines you can't copy, or text drawn on walls and signs, in games that aren't translated
+- Pulling formulas and tables out of papers and textbooks as LaTeX or tables
 
-## 導入手順
+## Getting started
 
-### 1. zip を展開して起動する
+### 1. Unzip and run
 
-1. `Bunnagetaro-v1.4.3-win-x64.zip` を右クリックし、「すべて展開」で任意のフォルダへ展開します。
-2. 展開した中の `Bunnagetaro` フォルダを開き、`Bunnagetaro.exe` を起動します。
-   - `Bunnagetaro.exe` だけを別の場所へ移動すると動作しません（同じフォルダの DLL や `Models` フォルダが必要です）。デスクトップなどから起動したい場合はショートカットを作成してください。
-   - 初回起動時に Windows SmartScreen の警告が出た場合は、「詳細情報」→「実行」を選択してください。
+1. Right-click `Bunnagetaro-v1.5.0-win-x64.zip` and choose "Extract All" to extract it anywhere.
+2. Open the extracted `Bunnagetaro` folder and run `Bunnagetaro.exe`.
+   - Moving only `Bunnagetaro.exe` somewhere else won't work (it needs the DLLs and the `Models` folder next to it). To start it from the desktop, make a shortcut.
+   - If Windows SmartScreen warns you on the first run, choose "More info" → "Run anyway".
 
-※ プリセット「OCR」（内蔵 OCR のみ）を使う場合は、下の 2〜3（Ollama の導入）は不要です。
+* If you only use the "OCR" preset (built-in OCR only), you can skip steps 2–3 (Ollama).
 
-### 2. Ollama をインストールする（翻訳・数式・表を使う場合）
+### 2. Install Ollama (for Translate, Formula and Table)
 
-1. [Ollama 公式サイト](https://ollama.com/download) から Windows 版をインストールします。
-2. インストール後、Ollama を起動します（タスクトレイにアイコンが表示されていれば起動中です）。
+1. Install the Windows version from the [Ollama website](https://ollama.com/download).
+2. Start Ollama after installing (it is running when its icon is in the system tray).
 
-### 3. モデルを取得する
+### 3. Download the models
 
-スタートメニューで `cmd` と検索してコマンドプロンプトを開き、使いたいプリセットのモデルを取得します。
+Search for `cmd` in the Start menu to open a command prompt, and pull the models for the presets you want.
 
-- **翻訳**（PLaMo 3 Translate）
+- **Translate** (PLaMo 3 Translate)
   ```bat
   ollama pull hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M
   ```
-  - PLaMo 3 Translate には、より大きい 2B・8B・31B の版もあります。PC の性能（GPU のメモリ）に余裕があれば、大きい版の方が翻訳の質が上がることが多いです。使う時は、設定ページのプリセット欄でモデル名を変更してください。
-- **数式**（GLM-OCR）
+  - PLaMo 3 Translate also comes in larger 2B, 8B and 31B versions. If your PC (GPU memory) can handle it, a larger version usually translates better. Change the model name in the preset settings to use it.
+- **Formula** (GLM-OCR)
   ```bat
   ollama pull glm-ocr
   ```
-- **表**（PaddleOCR-VL 1.6）
+- **Table** (PaddleOCR-VL 1.6)
   ```bat
   ollama pull hf.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF
   ```
 
-別の Ollama モデル（`gemma4`、`qwen3-vl` 等）を使う場合は、設定ページのプリセット欄でモデルと指示を変更してください。
+To use other Ollama models (`gemma4`, `qwen3-vl`, etc.), change the model and the instructions in the preset settings.
 
-### 4. 接続を確認して使う
+### 4. Check the connection and use it
 
-1. 「設定」→「AI接続」で「接続テスト」「モデル一覧を取得」を押します。
-2. 「キャプチャ窓を開く」を押し、読みたい範囲に枠を合わせてバーの「ぶん投げる」を押します。
+1. In Settings → "LLM connection", click "Test connection" and "Fetch models".
+2. Click "Open capture window", place the frame over the area you want to read, and click "Throw" on the bar.
 
-## ソースからビルドする
+## Building from source
 
-- 必要な環境: Windows 10 / 11 (64bit)、[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Requirements: Windows 10 / 11 (64-bit), [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 
 ```bat
 git clone https://github.com/gonsuke0926-hub/Bunnagetaro.git
@@ -85,41 +88,41 @@ cd Bunnagetaro
 dotnet build Bunnagetaro5.sln
 ```
 
-※ 初回ビルド時に内蔵 OCR モデル（PP-OCRv6）と区画検出モデル（PP-DocLayoutV3）を Hugging Face から自動取得し、SHA256 を検証して配置します。
+* On the first build, the built-in OCR model (PP-OCRv6) and the region detection model (PP-DocLayoutV3) are downloaded from Hugging Face automatically, checked with SHA256 and put in place.
 
-配布用フォルダ（`publish`）を作成する場合:
+To make a distributable folder (`publish`):
 
 ```bat
 dotnet publish Bunnagetaro5 -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-## 既定プリセット
+## Default presets
 
-| プリセット | 1 レイアウト判定 | 2 前処理 | 3 AI処理（想定モデル） | Ollama |
+| Preset | 1 Layout detection | 2 Pre-processing | 3 LLM processing (expected model) | Ollama |
 | :--- | :--- | :--- | :--- | :--- |
-| 翻訳 | 使用する | 内蔵OCR（`PP-OCRv6 small`） | `hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M` | 要 |
-| OCR | 使用する | 内蔵OCR（`PP-OCRv6 small` / `medium` 同梱） | 使用しない | 不要 |
-| 数式 | 使用しない | 使用しない（画像のまま渡す） | `glm-ocr` | 要 |
-| 表 | 使用しない | 使用しない（画像のまま渡す） | `hf.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF` | 要 |
+| Translate | On | Built-in OCR (`PP-OCRv6 small`) | `hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M` | Required |
+| OCR | On | Built-in OCR (`PP-OCRv6 small` / `medium` included) | Off | Not needed |
+| Formula | Off | Off (sends the image as is) | `glm-ocr` | Required |
+| Table | Off | Off (sends the image as is) | `hf.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF` | Required |
 
-設定ページの「処理の流れ」で、プリセットごとに `1 レイアウト判定`（PP-DocLayoutV3）→ `2 前処理`（`内蔵OCR` / `VLM`）→ `3 AI処理` の各段を「使用する」かどうか選べます（前処理だけで AI に頼まず読んだ文をそのまま出す・画像のまま AI に渡す、なども可能）。  
-数式・表は解答欄の右クリックからコピーできます。
+Under "Processing flow" in Settings, you can turn each step on or off per preset: `1 Layout detection` (PP-DocLayoutV3) → `2 Pre-processing` (`Built-in OCR` / `VLM`) → `3 LLM processing` (for example, show the pre-processed text without asking the LLM, or send the image as is to the LLM).  
+Formulas and tables can be copied from the answer panel's right-click menu.
 
-## 動作環境
+## Requirements
 
-- OS: Windows 10 / 11 (64bit)
-- Ollama: ローカルで起動していること（既定 URL: `http://localhost:11434`。内蔵 OCR のみ使う場合は不要）
-- Microsoft Edge WebView2 Runtime: Windows 10 / 11 には通常標準搭載されています（数式・表の描画に使用）
-- 動作の目安: 次の PC で、既定のプリセット（モデルを含む）が実用的に使える程度に動くことを確認しています（速くはありません）。専用の GPU がある PC では、より速く動きます。
-  - CPU: Intel Core 5 320（6 コア）／メモリ: 16GB／GPU: CPU 内蔵（Intel Graphics）
+- OS: Windows 10 / 11 (64-bit)
+- Ollama: running locally (default URL: `http://localhost:11434`; not needed if you only use the built-in OCR)
+- Microsoft Edge WebView2 Runtime: normally included with Windows 10 / 11 (used to draw formulas and tables)
+- Performance guide: the default presets (with their models) were checked to run well enough to be practical on the PC below (not fast). PCs with a dedicated GPU run faster.
+  - CPU: Intel Core 5 320 (6 cores) / Memory: 16 GB / GPU: integrated (Intel Graphics)
 
-## 設定・ログの場所とアンインストール
+## Settings, logs and uninstalling
 
-- 設定とログは `%APPDATA%\Bunnagetaro5` に保存されます。
-- アンインストール時は、展開したフォルダと `%APPDATA%\Bunnagetaro5` を削除してください。
+- Settings and logs are saved in `%APPDATA%\Bunnagetaro5`.
+- To uninstall, delete the extracted folder and `%APPDATA%\Bunnagetaro5`.
 
-## ライセンス
+## License
 
-- 本ソフトウェアは **MIT License**（[LICENSE](LICENSE)）の下で公開しています。個人・商用を問わず自由に利用・改変・再配布できます（無保証）。
-- 同梱のサードパーティソフトウェア（PP-OCRv6 / PP-DocLayoutV3 / ONNX Runtime / DirectML / KaTeX 等）のライセンス表記は `THIRD_PARTY_NOTICES.txt`（およびアプリ内「バージョン情報」）をご確認ください。
-- Ollama で別途取得する AI モデルは、各モデル配布元のライセンス条件に従ってください。
+- This software is released under the **MIT License** ([LICENSE](LICENSE)). You may use, modify and redistribute it freely for personal or commercial use (no warranty).
+- For the licenses of the bundled third-party software (PP-OCRv6 / PP-DocLayoutV3 / ONNX Runtime / DirectML / KaTeX, etc.), see `THIRD_PARTY_NOTICES.txt` (and "About" in the app).
+- Models you download with Ollama are subject to the license terms of each model's provider.

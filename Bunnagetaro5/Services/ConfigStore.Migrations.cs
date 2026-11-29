@@ -48,20 +48,20 @@ public sealed partial class ConfigStore
         {
             Root["quick_min_w"] = 30;
             Root["quick_min_h"] = 30;
-            Migrations.Add("クイックぶん投げの最小四角を 30x30（既定）へ更新しました");
-            AppLog.Info("quick_min_* を古い既定 120x90 → 30x30 へ更新");
+            Migrations.Add(Lang.T("クイックぶん投げの最小四角を 30x30（既定）へ更新しました", "Updated the quick-throw minimum rectangle to 30x30 (default)"));
+            AppLog.Info(Lang.T("quick_min_* を古い既定 120x90 → 30x30 へ更新", "quick_min_* updated from the old default 120x90 to 30x30"));
         }
         if (NodeToStr(GetRaw(saved, "quick_button")) == "back")
         {
             Root["quick_button"] = "wheel";
-            Migrations.Add("クイックぶん投げの起動ボタンをホイールクリック（既定）へ更新しました");
-            AppLog.Info("quick_button を古い既定 \"back\" → \"wheel\" へ更新");
+            Migrations.Add(Lang.T("クイックぶん投げの起動ボタンをホイールクリック（既定）へ更新しました", "Updated the quick-throw trigger button to wheel click (default)"));
+            AppLog.Info(Lang.T("quick_button を古い既定 \"back\" → \"wheel\" へ更新", "quick_button updated from the old default \"back\" to \"wheel\""));
         }
         if (NodeToStr(GetRaw(saved, "prompt")) == OldPromptEn)
         {
             Root["prompt"] = DefaultImagePrompt;
-            Migrations.Add("ぶん投げ文を「あらゆる言語→日本語」の新しい既定へ更新しました");
-            AppLog.Info("prompt: 英語限定の旧既定 → 多言語既定へ更新");
+            Migrations.Add(Lang.T("ぶん投げ文を「あらゆる言語→日本語」の新しい既定へ更新しました", "Updated the prompt to the new default (\"any language -> Japanese\")"));
+            AppLog.Info(Lang.T("prompt: 英語限定の旧既定 → 多言語既定へ更新", "prompt: updated from the old English-only default to the multilingual default"));
         }
         // LaTeX プリセットの旧既定文（デリミタ無し）→ 新既定文（$$ ... $$ 付き）への引っ越し
         bool latexMigrated = false;
@@ -83,8 +83,8 @@ public sealed partial class ConfigStore
         }
         if (latexMigrated)
         {
-            Migrations.Add("LaTeX プリセットの答えを数式として表示するようにしました");
-            AppLog.Info("LaTeX プリセットの既定文を数式表示向け（$$ ... $$）へ更新");
+            Migrations.Add(Lang.T("LaTeX プリセットの答えを数式として表示するようにしました", "The LaTeX preset's answer is now shown as formulas"));
+            AppLog.Info(Lang.T("LaTeX プリセットの既定文を数式表示向け（$$ ... $$）へ更新", "Updated the default text of the LaTeX preset for formula display ($$ ... $$)"));
         }
         // v4.2で無くなった仕組みの名残（チェック欄・直近の参考）。読み捨てるが、
         // 知らないキーは残す方針なのでファイルからは消さない。お知らせだけ出す
@@ -93,8 +93,8 @@ public sealed partial class ConfigStore
                       ps.Any(p => p is JsonObject po && po.ContainsKey("raw")));
         if (stale)
         {
-            Migrations.Add("ぶん投げ文はそのまま送ります（チェック欄と直近の参考はやめました）");
-            AppLog.Info("prompt_raw / context_n / prompts[].raw は読み捨て（v4.2）");
+            Migrations.Add(Lang.T("ぶん投げ文はそのまま送ります（チェック欄と直近の参考はやめました）", "The prompt is now sent as is (the check box and recent-context option were dropped)"));
+            AppLog.Info(Lang.T("prompt_raw / context_n / prompts[].raw は読み捨て（v4.2）", "prompt_raw / context_n / prompts[].raw are discarded (v4.2)"));
         }
     }
 
@@ -153,8 +153,8 @@ public sealed partial class ConfigStore
         saved["presets_v5"] = true;
         if (changed.Count > 0)
         {
-            Migrations.Add("プリセットを新しいモデル向けに入れ替えました（翻訳・OCR・数式・表）");
-            AppLog.Info("プリセットを入れ替え（presets_v5）: " + string.Join("・", changed));
+            Migrations.Add(Lang.T("プリセットを新しいモデル向けに入れ替えました（翻訳・OCR・数式・表）", "Replaced the presets with ones for the new models (Translate, OCR, Formula, Table)"));
+            AppLog.Info(Lang.T("プリセットを入れ替え（presets_v5）: ", "Presets replaced (presets_v5): ") + string.Join(", ", changed));
         }
     }
 
@@ -178,7 +178,7 @@ public sealed partial class ConfigStore
                 old.Length == 0 ? DefaultTranslatePreset()
                     : new JsonObject { ["name"] = DefaultPromptName, ["text"] = old, ["use_global"] = true },
             };
-            Migrations.Add("ぶん投げ文を「翻訳」として登録しました（設定タブで増やせます）");
+            Migrations.Add(Lang.T("ぶん投げ文を「翻訳」として登録しました（設定タブで増やせます）", "Registered the prompt as the \"Translate\" preset (you can add more in Settings)"));
         }
 
         // v4.4までのconfigには presets_offered が無い（出していたのは翻訳用だけ）
@@ -187,13 +187,17 @@ public sealed partial class ConfigStore
             : new List<string> { DefaultPromptName };
         var have = new HashSet<string>(items.OfType<JsonObject>().Select(p => NodeToStr(p["name"])));
         var added = new List<string>();
-        foreach (var n in DefaultPresets())
+        // 印は日本語の名前で持つ（presets_offered に残る値。言語を変えても同じ物を二度足さない）。
+        // 足す時の名前は今の言語。日本語の名前でも English の名前でも、持っていれば足さない
+        var defaults = DefaultPresets();
+        for (int i = 0; i < defaults.Count; i++)
         {
-            if (n is not JsonObject p) continue;
+            if (defaults[i] is not JsonObject p) continue;
             string name = NodeToStr(p["name"]);
-            if (offered.Contains(name)) continue;
-            offered.Add(name);
-            if (!have.Contains(name))
+            string canon = PresetNameFor(i, false), enName = PresetNameFor(i, true);
+            if (offered.Contains(canon) || offered.Contains(name) || offered.Contains(enName)) continue;
+            offered.Add(canon);
+            if (!have.Contains(canon) && !have.Contains(name) && !have.Contains(enName))
             {
                 // settings を必ず付ける
                 // （後で NormalizePrompts がグローバルの写しに充填する）
@@ -207,8 +211,8 @@ public sealed partial class ConfigStore
         Root["presets_offered"] = new JsonArray(offered.Select(o => (JsonNode?)o).ToArray());
         if (added.Count > 0)
         {
-            Migrations.Add("プリセットを追加しました: " + string.Join("・", added));
-            AppLog.Info("既定のプリセットを追加: " + string.Join("・", added));
+            Migrations.Add(Lang.T("プリセットを追加しました: ", "Added presets: ") + string.Join(Lang.T("・", ", "), added));
+            AppLog.Info(Lang.T("既定のプリセットを追加: ", "Added default presets: ") + string.Join(", ", added));
         }
     }
 
@@ -312,7 +316,7 @@ public sealed partial class ConfigStore
             items.Add(old.Length == 0 || old == DefaultPrompt.Trim() ? DefaultTranslatePreset()
                 : new JsonObject { ["name"] = DefaultPromptName, ["text"] = old, ["use_global"] = true });
             if (hadSaved)
-                Migrations.Add("ぶん投げ文を「翻訳」として登録しました（設定タブで増やせます）");
+                Migrations.Add(Lang.T("ぶん投げ文を「翻訳」として登録しました（設定タブで増やせます）", "Registered the prompt as the \"Translate\" preset (you can add more in Settings)"));
         }
         Root["prompts"] = items;
 

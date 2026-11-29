@@ -135,6 +135,8 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
         _showLog = showLog;
         _setStatus = setStatus;
         InitializeComponent();
+        PageTitle.Text = Lang.T("設定", "Settings");
+        ExpertModeChk.Content = Lang.T("上級者モード", "Expert mode");
         _hasIconFont = HasIconFont();
         if (!_hasIconFont)
             BackButton.Content = "←";
@@ -234,12 +236,12 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
     {
         var specs = new (string Key, string Title, string Glyph, bool Bottom)[]
         {
-            (CatAi,      "AI接続",         "\uE774", false),
-            (CatPresets, "プリセット",     "\uE8FD", false),
-            (CatDisplay, "表示・枠",       "\uE790", false),
-            (CatInput,   "操作・ホットキー", "\uE765", false),
-            (CatSystem,  "記録・起動",     "\uE74E", false),
-            (CatHelp,    "使い方",         "\uE897", true),
+            (CatAi,      Lang.T("AI接続", "LLM connection"),         "\uE774", false),
+            (CatPresets, Lang.T("プリセット", "Presets"),     "\uE8FD", false),
+            (CatDisplay, Lang.T("表示・枠", "Display"),       "\uE790", false),
+            (CatInput,   Lang.T("操作・ホットキー", "Controls"), "\uE765", false),
+            (CatSystem,  Lang.T("記録・起動", "Files & startup"),     "\uE74E", false),
+            (CatHelp,    Lang.T("使い方", "How to use"),         "\uE897", true),
         };
 
         foreach (var (key, title, glyph, bottom) in specs)
@@ -381,7 +383,7 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
     private void BuildBarHelpSection()
     {
         var host = Pane(CatHelp);
-        _barHelpHeading = Section("バーの使い方", first: true);
+        _barHelpHeading = Section(Lang.T("バーの使い方", "Using the bar"), first: true);
         _barHelpHeading.Name = "BarHelpHeading";
         host.Children.Add(_barHelpHeading);
         var col = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
@@ -389,7 +391,7 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
         {
             var bmp = new System.Windows.Media.Imaging.BitmapImage();
             bmp.BeginInit();
-            bmp.UriSource = new Uri("pack://application:,,,/Bunnagetaro;component/Assets/bar_help.png");
+            bmp.UriSource = new Uri("pack://application:,,,/Bunnagetaro;component/Assets/" + Lang.T("bar_help.png", "bar_help_en.png"));
             bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
             bmp.EndInit();
             bmp.Freeze();
@@ -407,9 +409,9 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
         }
         catch (Exception ex)
         {
-            AppLog.Error("bar_help 読み込み失敗", ex);
+            AppLog.Error(Lang.T("bar_help 読み込み失敗", "Failed to load bar_help"), ex);
             _barHelpImage = new Image { Name = "BarHelpImage" };
-            col.Children.Add(new TextBlock { Text = "注釈図（bar_help.png）を読み込めませんでした" });
+            col.Children.Add(new TextBlock { Text = Lang.T("注釈図（bar_help.png）を読み込めませんでした", "Could not load the help image (bar_help.png)") });
         }
         host.Children.Add(MakeGroupCard(col));
     }
@@ -622,18 +624,18 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
 
     private static string S(JsonNode? n) => ConfigStore.NodeToStr(n);
 
-    private static readonly (string Val, string Lab)[] ThinkChoices =
+    private static (string Val, string Lab)[] ThinkChoices => new (string, string)[]   // 名前は言語で変わるので毎回作る
     {
-        ("auto", "モデル任せ"), ("on", "考える"), ("off", "考えない（速い）"),
+        ("auto", Lang.T("モデル任せ", "Model default")), ("on", Lang.T("考える", "Think")), ("off", Lang.T("考えない（速い）", "Don't think (fast)")),
     };
 
-    private static readonly (string Lab, string Val)[] QuickButtonLabels =
+    private static (string Lab, string Val)[] QuickButtonLabels => new (string, string)[]
     {
-        ("ホイールクリック（中央）", "wheel"),
-        ("マウス「戻る」ボタン", "back"),
-        ("マウス「進む」ボタン", "forward"),
-        ("戻る・進む 両方", "both"),
-        ("使わない（OFF）", "off"),
+        (Lang.T("ホイールクリック（中央）", "Wheel click (middle)"), "wheel"),
+        (Lang.T("マウス「戻る」ボタン", "Mouse Back button"), "back"),
+        (Lang.T("マウス「進む」ボタン", "Mouse Forward button"), "forward"),
+        (Lang.T("戻る・進む 両方", "Both Back and Forward"), "both"),
+        (Lang.T("使わない（OFF）", "Off"), "off"),
     };
 
     private static string CollapseWs(string s) => Regex.Replace(s, @"\s+", " ").Trim();
@@ -716,7 +718,7 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
             {
                 Invalid = true;
                 Box.BorderBrush = SettingRow.DangerBrush();
-                Row.SetDesc(RangeText + "の数値");
+                Row.SetDesc(Lang.T(RangeText + "の数値", "Enter a number: " + RangeText));
                 return;
             }
             if (Box.BorderBrush != null && !Box.BorderBrush.Equals(SettingRow.NormalBorderBrush()))
@@ -752,9 +754,10 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
     private NumCtl AddNum(Panel? into, string name, string key, double lo, double hi, bool isInt, double def,
                           Func<JsonObject?> scope, Action? afterWrite, string? boxName = null)
     {
+        string dash = Lang.T("〜", "–");
         string range = isInt
-            ? ((long)lo).ToString(CultureInfo.InvariantCulture) + "〜" + ((long)hi).ToString(CultureInfo.InvariantCulture)
-            : lo.ToString(CultureInfo.InvariantCulture) + "〜" + hi.ToString(CultureInfo.InvariantCulture);
+            ? ((long)lo).ToString(CultureInfo.InvariantCulture) + dash + ((long)hi).ToString(CultureInfo.InvariantCulture)
+            : lo.ToString(CultureInfo.InvariantCulture) + dash + hi.ToString(CultureInfo.InvariantCulture);
         var box = new TextBox { Width = 104, HorizontalContentAlignment = HorizontalAlignment.Right };
         if (boxName is not null) box.Name = boxName;
         var n = new NumCtl { Box = box, Key = key, Lo = lo, Hi = hi, IsInt = isInt, RangeText = range, Scope = scope, AfterWrite = afterWrite };

@@ -103,7 +103,7 @@ internal sealed class SnipOverlay
     {
         _allowCapture = allowCapture;
         _timeout = new DispatcherTimer(DispatcherPriority.Normal) { Interval = timeout };
-        _timeout.Tick += (_, _) => Cancel("時間切れ");
+        _timeout.Tick += (_, _) => Cancel(Lang.T("時間切れ", "timed out"));
     }
 
     /// <summary>覆いを出す。窓を作り、暗い膜の絵を貼ってから見せる（見えた時にはもう絵がある）。
@@ -113,7 +113,7 @@ internal sealed class SnipOverlay
         if (_finished) return;
         var v = Native.VirtualDesktop();
         int vw = v.Right - v.Left, vh = v.Bottom - v.Top;
-        if (vw <= 0 || vh <= 0) throw new InvalidOperationException("仮想デスクトップの大きさが取れない");
+        if (vw <= 0 || vh <= 0) throw new InvalidOperationException(Lang.T("仮想デスクトップの大きさが取れない", "could not get the virtual desktop size"));
 
         var inst = GetModuleHandle(null);
         EnsureClass(inst);
@@ -128,7 +128,7 @@ internal sealed class SnipOverlay
         {
             _dimProgress = 0;
             if (!_surf.Reset(v.Left, v.Top, vw, vh, DimPixel) || !_surf.PresentFull(h, SourceAlpha(0)))
-                throw new InvalidOperationException("暗い膜の絵を貼れない " + Marshal.GetLastWin32Error());
+                throw new InvalidOperationException(Lang.T("暗い膜の絵を貼れない ", "could not paste the dim layer image ") + Marshal.GetLastWin32Error());
         }
 
         // 絵を貼ってから見せる。HWND_TOPMOST = -1、SWP_NOMOVE|SWP_NOSIZE|SWP_SHOWWINDOW
@@ -185,7 +185,7 @@ internal sealed class SnipOverlay
         }
         catch (Exception ex)
         {
-            AppLog.Error("SnipOverlay: 描画スレッドが落ちた", ex);
+            AppLog.Error(Lang.T("SnipOverlay: 描画スレッドが落ちた", "SnipOverlay: the drawing thread crashed"), ex);
         }
     }
 
@@ -283,7 +283,7 @@ internal sealed class SnipOverlay
         if (h != IntPtr.Zero)
         {
             try { if (GetCapture() == h) ReleaseCapture(); } catch { }
-            try { DestroyWindow(h); } catch (Exception ex) { AppLog.Error("SnipOverlay: 窓を壊せない", ex); }
+            try { DestroyWindow(h); } catch (Exception ex) { AppLog.Error(Lang.T("SnipOverlay: 窓を壊せない", "SnipOverlay: could not destroy the window"), ex); }
             Live.TryRemove(h, out _);
         }
         lock (_dibLock)
@@ -316,7 +316,7 @@ internal sealed class SnipOverlay
             {
                 if (_finished || _down) return IntPtr.Zero;
                 var p = Geom.CursorPos();
-                if (p is null) { Cancel("カーソル位置が取れない"); return IntPtr.Zero; }
+                if (p is null) { Cancel(Lang.T("カーソル位置が取れない", "could not get the cursor position")); return IntPtr.Zero; }
                 _down = true;
                 _timeout.Stop();
                 SetCapture(hwnd);
@@ -327,12 +327,12 @@ internal sealed class SnipOverlay
             {
                 if (_finished || !_down) return IntPtr.Zero;
                 var p = Geom.CursorPos();
-                if (p is null) { Cancel("カーソル位置が取れない"); return IntPtr.Zero; }
+                if (p is null) { Cancel(Lang.T("カーソル位置が取れない", "could not get the cursor position")); return IntPtr.Zero; }
                 Released?.Invoke(p.Value.X, p.Value.Y);   // 閉じるのは受けた側（確定の順序を持つ）
                 return IntPtr.Zero;
             }
             case WM_RBUTTONDOWN:
-                Cancel("右クリック");
+                Cancel(Lang.T("右クリック", "right click"));
                 return IntPtr.Zero;
             case WM_RBUTTONUP:
                 return IntPtr.Zero;   // 右クリックのメニュー（WM_CONTEXTMENU）を出さない
@@ -344,12 +344,12 @@ internal sealed class SnipOverlay
                 // 押した後は窓の出し入れで外れるので見ない
                 if (((int)wp & 0xFFFF) == 0 /* WA_INACTIVE */ && !_down && !_finished)
                 {
-                    Cancel("ほかの窓へ移った");
+                    Cancel(Lang.T("ほかの窓へ移った", "switched to another window"));
                     return IntPtr.Zero;
                 }
                 break;   // アクティブになった時は DefWindowProc がキーボードの入力先にする
             case WM_CLOSE:
-                Cancel("閉じた");   // Alt+F4 など
+                Cancel(Lang.T("閉じた", "closed"));   // Alt+F4 など
                 return IntPtr.Zero;
             case WM_ERASEBKGND:
                 return new IntPtr(1);   // 中身は UpdateLayeredWindow の絵だけ。何も塗らない
@@ -397,7 +397,7 @@ internal sealed class SnipOverlay
         }
         catch (Exception ex)
         {
-            AppLog.Error($"SnipOverlay: メッセージ 0x{msg:X4} の処理で落ちた", ex);
+            AppLog.Error(Lang.T($"SnipOverlay: メッセージ 0x{msg:X4} の処理で落ちた", $"SnipOverlay: crashed while handling message 0x{msg:X4}"), ex);
             return IntPtr.Zero;
         }
         return DefWindowProc(hwnd, msg, wp, lp);

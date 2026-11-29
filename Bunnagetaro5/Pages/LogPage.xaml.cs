@@ -33,9 +33,9 @@ public sealed class LogCardVm : INotifyPropertyChanged
 
     public string SourceLabel => LogStore.GetStr(Entry, "source") switch
     {
-        "auto" => "自動",
-        "follow" => "追加",
-        _ => "手動",
+        "auto" => Lang.T("自動", "Auto"),
+        "follow" => Lang.T("追加", "Follow-up"),
+        _ => Lang.T("手動", "Manual"),
     };
 
     public string Ts => LogStore.GetStr(Entry, "ts") ?? "";
@@ -48,7 +48,7 @@ public sealed class LogCardVm : INotifyPropertyChanged
 
     public bool IsPending => PendingNow;
     public bool IsFailed => !PendingNow && IsFailedNow;
-    public string Body => PendingNow ? "ぶん投げ中…" : LogStore.GetStr(Entry, "text") ?? "";
+    public string Body => PendingNow ? Lang.T("ぶん投げ中…", "Throwing…") : LogStore.GetStr(Entry, "text") ?? "";
 
     // 失敗・ぶん投げ中はコピー無効（python版と同じ決まり）
     public bool CopyEnabled => !PendingNow && !IsFailed;
@@ -350,8 +350,8 @@ public partial class LogPage : UserControl
 
     private void StartThumbLoad(LogCardVm vm, string? file)
     {
-        if (file is null) { vm.SetThumb(null, "画像\nなし"); return; }
-        vm.SetThumb(null, "画像\n読み込み中…");
+        if (file is null) { vm.SetThumb(null, Lang.T("画像\nなし", "No\nimage")); return; }
+        vm.SetThumb(null, Lang.T("画像\n読み込み中…", "Loading\nimage…"));
         Task.Run(() =>
         {
             try
@@ -368,7 +368,7 @@ public partial class LogPage : UserControl
             catch (Exception ex)
             {
                 AppLog.Error("log image load failed: " + file, ex);
-                vm.SetThumb(null, "画像\n読めず");
+                vm.SetThumb(null, Lang.T("画像\n読めず", "Image\nunreadable"));
             }
         });
     }
@@ -419,12 +419,12 @@ public partial class LogPage : UserControl
         try
         {
             Clipboard.SetText(text);
-            setStatus?.Invoke("答えをコピーしました");
+            setStatus?.Invoke(Lang.T("答えをコピーしました", "Copied the answer"));
         }
         catch (Exception ex)
         {
             AppLog.Error("clipboard copy failed", ex);
-            setStatus?.Invoke("コピーに失敗しました（app.log参照）");
+            setStatus?.Invoke(Lang.T("コピーに失敗しました（app.log参照）", "Copy failed (see app.log)"));
         }
     }
 
@@ -462,6 +462,6 @@ public partial class LogPage : UserControl
         {
             AppLog.Error("clipboard image copy failed: " + file, ex);
         }
-        setStatus?.Invoke(ok ? "画像をコピーしました" : "画像のコピーに失敗（app.log参照）");
+        setStatus?.Invoke(ok ? Lang.T("画像をコピーしました", "Copied the image") : Lang.T("画像のコピーに失敗（app.log参照）", "Image copy failed (see app.log)"));
     }
 }

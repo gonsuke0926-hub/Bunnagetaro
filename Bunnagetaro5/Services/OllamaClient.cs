@@ -21,7 +21,7 @@ public class OllamaException : Exception
 /// <summary>ぶん投げを途中でやめた（バーの「やめる」・アプリ終了）。失敗とは分けて扱う。</summary>
 public class OllamaCancelledException : Exception
 {
-    public OllamaCancelledException() : base("ぶん投げをやめました") { }
+    public OllamaCancelledException() : base(Lang.T("ぶん投げをやめました", "Cancelled")) { }
 }
 
 /// <summary>
@@ -147,7 +147,7 @@ public static class OllamaClient
             var gb = FmtGb(info.TryGetValue(n, out var b) ? b : 0);
             parts.Add(n + " " + gb);
         }
-        return parts.Count == 0 ? "なし" : string.Join(", ", parts);
+        return parts.Count == 0 ? Lang.T("なし", "none") : string.Join(", ", parts);
     }
 
     // ---- 生成設定の手入れ ----
@@ -227,7 +227,7 @@ public static class OllamaClient
         }
         catch (Exception ex)
         {
-            AppLog.Warning("api/show に失敗しました: " + ex.Message);
+            AppLog.Warning(Lang.T("api/show に失敗しました: ", "api/show failed: ") + ex.Message);
             return null;
         }
     }
@@ -281,7 +281,7 @@ public static class OllamaClient
         if (!string.IsNullOrWhiteSpace(prevModel) && prevModel != model)
         {
             try { await UnloadModelAsync(cfg, prevModel!, ct); }
-            catch (Exception ex) { AppLog.Warning("前のモデルを降ろせませんでした: " + ex.Message); }
+            catch (Exception ex) { AppLog.Warning(Lang.T("前のモデルを降ろせませんでした: ", "Could not unload the previous model: ") + ex.Message); }
         }
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(HttpReadTimeout);
@@ -315,7 +315,7 @@ public static class OllamaClient
         CancellationTokenSource? cts;
         lock (ActiveLock) { cts = _activeCts; }
         try { cts?.Cancel(); }
-        catch (Exception ex) { AppLog.Warning("やめるの処理で失敗: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warning(Lang.T("やめるの処理で失敗: ", "Failed while cancelling: ") + ex.Message); }
     }
 
     /// <summary>ぶん投げ1回の実行記録（分析・調整用）。
@@ -400,7 +400,7 @@ public static class OllamaClient
             catch (OperationCanceledException)
             {
                 // 「やめる」以外のキャンセル（ConnectTimeout / HttpClient.Timeout 等）は時間切れの日本語案内へ
-                throw new OllamaException($"AIサーバーに接続できません（時間切れ: {BaseOf(cfg)}）");
+                throw new OllamaException(Lang.T($"AIサーバーに接続できません（時間切れ: {BaseOf(cfg)}）", $"Cannot connect to the LLM server (timed out: {BaseOf(cfg)})"));
             }
 
             using (resp)
@@ -411,9 +411,9 @@ public static class OllamaClient
                     try { detail = Truncate(await resp.Content.ReadAsStringAsync(), 200); }
                     catch { detail = ""; }
                     if (think.HasValue && detail.ToLowerInvariant().Contains("think"))
-                        throw new OllamaException(
-                            "このモデルは思考の切り替えに対応していません。設定タブの「思考」を"
-                            + "「モデル任せ」にしてください（" + Truncate(detail, 120) + "）");
+                        throw new OllamaException(Lang.T(
+                            "このモデルは思考の切り替えに対応していません。設定タブの「思考」を「モデル任せ」にしてください（" + Truncate(detail, 120) + "）",
+                            "This model does not support switching thinking. Set \"Thinking\" in Settings to \"Model default\" (" + Truncate(detail, 120) + ")"));
                     throw new OllamaException($"HTTP {(int)resp.StatusCode}: {detail}");
                 }
                 if (ct.IsCancellationRequested) throw new OllamaCancelledException();
@@ -444,12 +444,12 @@ public static class OllamaClient
                         // やめた合図として読み替える
                         if (streamCts.IsCancellationRequested) throw new OllamaCancelledException();
                         throw new OllamaException(
-                            $"model の返事がありません（{StreamReadTimeoutSec}秒 待ちました）");
+                            Lang.T($"model の返事がありません（{StreamReadTimeoutSec}秒 待ちました）", $"No reply from the model (waited {StreamReadTimeoutSec} s)"));
                     }
                     catch (IOException ex)
                     {
                         if (streamCts.IsCancellationRequested) throw new OllamaCancelledException();
-                        throw new OllamaException("接続が切れました: " + ex.Message);
+                        throw new OllamaException(Lang.T("接続が切れました: ", "Connection lost: ") + ex.Message);
                     }
                     if (line is null) break;           // 応答の終わり
                     if (line.Length == 0) continue;
@@ -525,7 +525,7 @@ public static class OllamaClient
                 if (!doneSeen)
                 {
                     if (streamCts.IsCancellationRequested) throw new OllamaCancelledException();
-                    throw new OllamaException("生成が途中で切れました（接続を確認してください）");
+                    throw new OllamaException(Lang.T("生成が途中で切れました（接続を確認してください）", "Generation was cut off (check the connection)"));
                 }
                 return string.Concat(parts).Trim();
             }

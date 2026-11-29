@@ -79,7 +79,7 @@ public static class CrashGuard
         try
         {
             MessageBox.Show(
-                "処理中に未解決のエラーが起きました。\n詳細は crash.log に記録しました。",
+                Lang.T("処理中に未解決のエラーが起きました。\n詳細は crash.log に記録しました。", "An unexpected error occurred.\nDetails were written to crash.log."),
                 DialogCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         catch { }   // 記録は済んでいる。表示の失敗で止めない

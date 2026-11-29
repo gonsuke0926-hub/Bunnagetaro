@@ -60,7 +60,7 @@ public class AnswerStrip : Window
 
         // WS_THICKFRAME により枠なしだが OS のリサイズは効かせる。
         // 大きさ・位置は Win32 物理px（DIP混在禁止）
-        Title = "解答欄（窓外）";
+        Title = Lang.T("解答欄（窓外）", "Answer panel (outside)");
         WindowStyle = WindowStyle.None;
         // 透過する窓にする（キャプチャ窓・バー・窓の中の解答欄と同じ）。透過しない窓では WPF が WS_EX_LAYERED を
         // 付けさせず、薄れ（窓全体の濃さ）が効かずに最後に一気に消えていた。地は ApplyStyle で塗るので見た目は変わらない
@@ -369,7 +369,7 @@ public class AnswerStrip : Window
     {
         var h = new WindowInteropHelper(this).Handle;
         if (h != IntPtr.Zero && !Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("解答欄（窓外）の SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("解答欄（窓外）の SetWindowDisplayAffinity 失敗", "Answer panel (outside): SetWindowDisplayAffinity failed"));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -389,7 +389,7 @@ public class AnswerStrip : Window
         Native.NoTransitions(h);
         // 自分の窓は作成時に撮影へ写らない指定を付ける（配信・録画に映す ON なら WDA_NONE）
         if (!Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("解答欄（窓外）の SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("解答欄（窓外）の SetWindowDisplayAffinity 失敗", "Answer panel (outside): SetWindowDisplayAffinity failed"));
         // 枠・見かけのタイトルバーを地色へ（ApplyStyleがHWND生成前に呼ばれるのでここで再度）
         var st0 = PanelStyle.From(_cfg);
         if (ColorUtil.ToBrush(st0.Bg) is { } br)

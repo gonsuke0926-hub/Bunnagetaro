@@ -99,6 +99,36 @@ public sealed partial class ConfigStore
     public const string DefaultPrompt =
         "[system]\n[plamo-translate]\ntarget_lang=ja";
 
+    /// <summary>言語が English の時の既定の「翻訳」の指示（PLaMo の target_lang を en にする）</summary>
+    public const string DefaultPromptEn =
+        "[system]\n[plamo-translate]\ntarget_lang=en";
+
+    /// <summary>今の言語の既定の「翻訳」の指示。初めて起動した時の既定と「指示を既定に戻す」だけが使う
+    /// （今あるプリセットは書き換えない。引っ越しの比較には日本語の DefaultPrompt を使う）</summary>
+    public static string DefaultPromptNow => Lang.IsEn ? DefaultPromptEn : DefaultPrompt;
+
+    /// <summary>既定のプリセット4つの「印」（日本語の名前）。presets_offered に残す値で、言語によらず同じ</summary>
+    private static readonly string[] CanonPresetNames = { "翻訳", "OCR", "数式", "表" };
+    private static readonly string[] EnPresetNames = { "Translate", "OCR", "Formula", "Table" };
+
+    /// <summary>既定のプリセット（0=翻訳 1=OCR 2=数式 3=表）の、その言語での名前</summary>
+    public static string PresetNameFor(int index, bool en) => en ? EnPresetNames[index] : CanonPresetNames[index];
+
+    /// <summary>名前（日本語でも English でも）が既定のプリセットのどれか。無ければ -1</summary>
+    public static int DefaultPresetIndexOf(string name)
+    {
+        for (int i = 0; i < CanonPresetNames.Length; i++)
+            if (name == CanonPresetNames[i] || name == EnPresetNames[i]) return i;
+        return -1;
+    }
+
+    /// <summary>その名前（日本語でも English でも）に当たる既定のプリセットの新しい写し（今の言語の名前・指示）。無ければ null</summary>
+    public static JsonObject? DefaultPresetFor(string name)
+    {
+        int i = DefaultPresetIndexOf(name);
+        return i < 0 ? null : (JsonObject)DefaultPresets()[i]!.DeepClone();
+    }
+
     /// <summary>画像を読むモデル向けの多言語→日本語の翻訳文（v3.3〜v5.0 の既定）。
     /// 「翻訳」の既定は PLaMo（専用のモデルと文字起こし付き）になったが、古い config の
     /// グローバル設定のモデル（画像を読むモデル）へ送る文はこちら。PLaMo 用の3行を
@@ -175,8 +205,8 @@ public sealed partial class ConfigStore
             ["chrome_linked"] = true,
             ["chrome_passthru"] = false,
             ["strip_offset_x"] = 0,
-            ["prompt"] = DefaultPrompt,
-            ["prompt_active"] = DefaultPromptName,
+            ["prompt"] = DefaultPromptNow,
+            ["prompt_active"] = PresetNameFor(0, Lang.IsEn),
             ["prompts"] = DefaultPresets(),
             ["save_shots"] = false,
             ["shots_dir"] = "",
@@ -246,6 +276,7 @@ public sealed partial class ConfigStore
             ["close_to_tray"] = false,
             ["start_with_windows"] = false,
             ["tray_hint_shown"] = false,
+            ["ui_language"] = Lang.Auto,   // 画面・ログの言語（auto = Windows の言語）。再起動で効く
         };
         return cfg;
     }
@@ -258,7 +289,7 @@ public sealed partial class ConfigStore
     {
         new JsonObject
         {
-            ["name"] = DefaultPromptName,
+            ["name"] = PresetNameFor(0, Lang.IsEn),
             ["use_global"] = false,
             ["model"] = TranslatePresetModel,
             ["settings"] = new JsonObject
@@ -272,11 +303,11 @@ public sealed partial class ConfigStore
                 ["ocr_vlm_prompt"] = OcrPresetText,
                 ["clip_answer"] = false,
             },
-            ["text"] = DefaultPrompt,
+            ["text"] = DefaultPromptNow,
         },
         new JsonObject
         {
-            ["name"] = "OCR", ["use_global"] = false, ["model"] = OcrPresetDefaultModel,
+            ["name"] = PresetNameFor(1, Lang.IsEn), ["use_global"] = false, ["model"] = OcrPresetDefaultModel,
             ["settings"] = new JsonObject
             {
                 ["throw_mode"] = ThrowModeBuiltinOcr,
@@ -290,12 +321,12 @@ public sealed partial class ConfigStore
         },
         new JsonObject
         {
-            ["name"] = "数式", ["use_global"] = false, ["model"] = FormulaPresetModel, ["settings"] = ImagePresetSettings(),
+            ["name"] = PresetNameFor(2, Lang.IsEn), ["use_global"] = false, ["model"] = FormulaPresetModel, ["settings"] = ImagePresetSettings(),
             ["text"] = FormulaPresetText,
         },
         new JsonObject
         {
-            ["name"] = "表", ["use_global"] = false, ["model"] = TablePresetModel, ["settings"] = ImagePresetSettings(),
+            ["name"] = PresetNameFor(3, Lang.IsEn), ["use_global"] = false, ["model"] = TablePresetModel, ["settings"] = ImagePresetSettings(),
             ["text"] = TablePresetText,
         },
     };
@@ -349,8 +380,8 @@ public sealed partial class ConfigStore
                 Root = DefaultConfig();
                 string? badName = BackupCorruptConfig();
                 string msg = badName is not null
-                    ? $"設定ファイルが読めなかったので既定で起動しました。元は {badName} に残してあります"
-                    : "設定ファイルが読めなかったので既定で起動しました";
+                    ? Lang.T($"設定ファイルが読めなかったので既定で起動しました。元は {badName} に残してあります", $"The settings file could not be read, so the app started with defaults. The original is kept as {badName}")
+                    : Lang.T("設定ファイルが読めなかったので既定で起動しました", "The settings file could not be read, so the app started with defaults");
                 LoadWarning = msg;
                 AppLog.Warning(msg);
             }
@@ -363,7 +394,7 @@ public sealed partial class ConfigStore
             string nb = NormBase(GetStr("base_url"));
             if (SafeHost(nb) is null)
             {
-                AppLog.Warning("configのbase_urlが解析不能のためDEFAULTに退避: " + GetStr("base_url"));
+                AppLog.Warning(Lang.T("configのbase_urlが解析不能のためDEFAULTに退避: ", "config base_url could not be parsed, falling back to DEFAULT: ") + GetStr("base_url"));
                 nb = DefaultBaseUrl;
             }
             Root["base_url"] = nb;
@@ -487,7 +518,7 @@ public sealed partial class ConfigStore
                 changed = true;
             }
         }
-        if (changed) AppLog.Info("グローバル設定をなくした: グローバルを使っていたプリセットへ今の値を写した（修正J121）");
+        if (changed) AppLog.Info(Lang.T("グローバル設定をなくした: グローバルを使っていたプリセットへ今の値を写した", "Removed the global settings: copied the current values into presets that used them (J121)"));
         return changed;
     }
 

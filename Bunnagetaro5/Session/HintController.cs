@@ -10,10 +10,9 @@ internal sealed class HintController
 {
     /// <summary>案内の文言。
     /// クイックぶん投げは既定 OFF なので、既定ではボタンだけを案内する</summary>
-    public const string HintText =
-        "ぶん投げたい場所へ窓を重ねてください" + "\n" +
-        "窓の中を掴むと動かせます" + "\n" +
-        "「ぶん投げる」ボタンでぶん投げる";
+    public static string HintText => Lang.T(
+        "ぶん投げたい場所へ窓を重ねてください\n窓の中を掴むと動かせます\n「ぶん投げる」ボタンでぶん投げる",
+        "Place the window over the area to capture\nDrag inside the window to move it\nClick \"Throw\" to throw");
 
     public const int HintMs = 7000;
 
@@ -50,14 +49,14 @@ internal sealed class HintController
         if (!quickOn || quickButton == "off") return HintText;
         string btn = quickButton switch
         {
-            "back" => "マウスの「戻る」ボタン",
-            "forward" => "マウスの「進む」ボタン",
-            "both" => "マウスの「戻る」か「進む」ボタン",
-            _ => "ホイール",
+            "back" => Lang.T("マウスの「戻る」ボタン", "Mouse Back"),
+            "forward" => Lang.T("マウスの「進む」ボタン", "Mouse Forward"),
+            "both" => Lang.T("マウスの「戻る」か「進む」ボタン", "Mouse Back or Forward"),
+            _ => Lang.T("ホイール", "the middle mouse button (wheel)"),
         };
-        return "ぶん投げたい場所へ窓を重ねてください" + "\n" +
-               "窓の中を掴むと動かせます" + "\n" +
-               "「ぶん投げる」ボタン / " + btn + "を押したままドラッグ でぶん投げる";
+        return Lang.T(
+            "ぶん投げたい場所へ窓を重ねてください\n窓の中を掴むと動かせます\n「ぶん投げる」ボタン / " + btn + "を押したままドラッグ でぶん投げる",
+            "Place the window over the area to capture\nDrag inside the window to move it\nClick \"Throw\", or hold " + btn + " and drag, to throw");
     }
 
     private bool IsHint(string text) => text.Trim() == _hintShown;

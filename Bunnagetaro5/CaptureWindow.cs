@@ -65,7 +65,7 @@ public class CaptureWindow : Window
         _cfg = cfg;
         _setStatus = setStatus;
 
-        Title = "キャプチャ窓 — ぶん投げたい領域に重ねる";
+        Title = Lang.T("キャプチャ窓 — ぶん投げたい領域に重ねる", "Capture window — place over the area to capture");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         ResizeMode = ResizeMode.CanResize;   // WM_NCHITTEST で縁を返しても WS_THICKFRAME が無いと OS はリサイズしない。枠なし・透明窓なので太枠は見えない
@@ -733,6 +733,6 @@ public class CaptureWindow : Window
     {
         base.OnClosed(e);
         try { _dummy?.Dispose(); } catch { }
-        try { _setStatus("キャプチャ窓を閉じました"); } catch { /* 終了済み窓への報告は捨ててよい */ }
+        try { _setStatus(Lang.T("キャプチャ窓を閉じました", "Capture window closed")); } catch { /* 終了済み窓への報告は捨ててよい */ }
     }
 }

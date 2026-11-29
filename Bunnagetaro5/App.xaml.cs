@@ -42,6 +42,7 @@ public partial class App : Application
             Paths = new Paths();
             AppLog.Init(Paths);
             CrashGuard.LogEnv();    // 起動時にバージョン・OS・画面構成を app.log へ1行ずつ
+            Lang.InitFromConfigFile(Paths.ConfigJson);   // 既定プリセットをその言語で作るので、読み込みより先に決める
             Cfg = new ConfigStore(Paths);
             Cfg.Load();   // 初回はここで config.json を書き出す（引っ越しがあっても書き戻す）
             var win = new MainWindow(Paths, Cfg);

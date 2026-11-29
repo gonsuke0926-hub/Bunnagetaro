@@ -280,7 +280,8 @@ public static class TranslatePipeline
         if (reason is null) return text;
         if (diag is not null) diag["truncated"] = reason;
         if (text.Trim().Length == 0) return text;
-        return text + $"\n\n生成が上限（{reason}）で打ち切られました。設定の『生成の上限』を上げると続きが出ます";
+        return text + Lang.T($"\n\n生成が上限（{reason}）で打ち切られました。設定の『生成の上限』を上げると続きが出ます",
+                             $"\n\nGeneration stopped at the limit ({reason}). Raise \"Max output tokens\" in Settings to get the rest");
     }
 
     /// <summary>準備済み画像（base64）をバーの設定でぶん投げる入口。
@@ -468,7 +469,7 @@ public static class TranslatePipeline
                 diag["ocr_sec"] = Sec(tOcr);
                 diag["ocr_error"] = ex.Message;
             }
-            AppLog.Warning(idp + "文字起こしに失敗したため、画像へ直接ぶん投げます: " + ex.Message);
+            AppLog.Warning(idp + Lang.T("文字起こしに失敗したため、画像へ直接ぶん投げます: ", "Transcription failed, sending the image directly: ") + ex.Message);
             var tFb = Stopwatch.StartNew();
             var res = await OllamaClient.StreamChatAsync(cfg, ImageTranslationMessages(cfg, imageB64),
                 onDelta, onThinking, ct, numPredict, deltaMinIntervalSec, calls);
@@ -483,7 +484,7 @@ public static class TranslatePipeline
                 diag["ocr_sec"] = ocrSec;
                 diag["ocr_text"] = transcript;
             }
-            throw new OllamaException("画像から文字を起こせませんでした");
+            throw new OllamaException(Lang.T("画像から文字を起こせませんでした", "Could not transcribe text from the image"));
         }
 
         if (blocks is { Count: > 0 })
@@ -521,8 +522,10 @@ public static class TranslatePipeline
             chunkDiags = new List<Dictionary<string, object?>>();
             diag["chunks"] = chunkDiags;
         }
-        AppLog.Info(idp + "書き起こした文をそのままぶん投げる: " + transcript.Length +
-            "文字 (分割なし, OCR " + ocrSec.ToString("F2", CultureInfo.InvariantCulture) + "s)");
+        AppLog.Info(idp + Lang.T("書き起こした文をそのままぶん投げる: " + transcript.Length +
+            "文字 (分割なし, OCR " + ocrSec.ToString("F2", CultureInfo.InvariantCulture) + "s)",
+            "Sending the transcribed text as is: " + transcript.Length +
+            " chars (no splitting, OCR " + ocrSec.ToString("F2", CultureInfo.InvariantCulture) + "s)"));
 
         var translated = new List<string>();
         var tTrAll = Stopwatch.StartNew();
@@ -556,7 +559,7 @@ public static class TranslatePipeline
                 ["sec"] = chunkSec,
             });
             if (result.Length == 0)
-                throw new OllamaException("書き起こし文へモデルが何も答えませんでした");
+                throw new OllamaException(Lang.T("書き起こし文へモデルが何も答えませんでした", "The model gave no answer to the transcribed text"));
             translated.Add(result);
             if (onDelta is not null)
             {
@@ -820,7 +823,7 @@ public static class TranslatePipeline
             }
             // 内蔵の OCR は文字を読むだけで、問いには答えられない
             if (ThrowModeOf(cfg) == ConfigStore.ThrowModeBuiltinOcr)
-                throw new OllamaException("内蔵の OCR（" + BuiltinOcrModelOf(cfg) + "）では追加の問いはできません");   // 1文だけ
+                throw new OllamaException(Lang.T("内蔵の OCR（" + BuiltinOcrModelOf(cfg) + "）では追加の問いはできません", "Follow-up questions are not available with the built-in OCR (" + BuiltinOcrModelOf(cfg) + ")"));   // 1文だけ
             var sw = Stopwatch.StartNew();
             int numPredict = (int)OllamaClient.GenSetting(cfg, "ollama_num_predict");
             var res = await OllamaClient.StreamChatAsync(cfg,

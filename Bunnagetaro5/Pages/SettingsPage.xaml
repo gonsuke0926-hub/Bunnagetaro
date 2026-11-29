@@ -13,7 +13,7 @@
                     <Button x:Name="BackButton" Style="{StaticResource IconButton}"
                             FontSize="14" Padding="8,4" Content="&#xE72B;"
                             Click="Back_Click"/>
-                    <TextBlock Text="設定" Style="{StaticResource PageHeading}"
+                    <TextBlock x:Name="PageTitle" Text="設定" Style="{StaticResource PageHeading}"
                                VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
                 <CheckBox x:Name="ExpertModeChk" DockPanel.Dock="Right"

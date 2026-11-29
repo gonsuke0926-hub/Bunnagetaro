@@ -200,19 +200,19 @@ public static class Binding
         return string.Join("+", parts);
     }
 
-    /// <summary>正規形バインド → 人が読む表示（"Ctrl + F8" / "マウス戻る" / "（未設定）"）。</summary>
+    /// <summary>正規形バインド → 人が読む表示（"Ctrl + F8" / Lang.T("マウス戻る", "Mouse Back") / Lang.T("（未設定）", "(not set)")）。</summary>
     public static string Label(string? tok)
     {
         var s = Normalize(tok);
-        if (s.Length == 0) return "（未設定）";
+        if (s.Length == 0) return Lang.T("（未設定）", "(not set)");
         var parts = s.Split('+');
         var outList = parts[..^1].Select(p => ModLabel.TryGetValue(p, out var l) ? l : p).ToList();
         var baseTok = parts[^1];
         outList.Add(baseTok switch
         {
-            "xbutton1" => "マウス戻る",
-            "xbutton2" => "マウス進む",
-            "mbutton" => "ホイールクリック（中央）",
+            "xbutton1" => Lang.T("マウス戻る", "Mouse Back"),
+            "xbutton2" => Lang.T("マウス進む", "Mouse Forward"),
+            "mbutton" => Lang.T("ホイールクリック（中央）", "Wheel click (middle)"),
             _ => Pretty.TryGetValue(baseTok, out var pv) ? pv : baseTok.ToUpperInvariant()
         });
         return string.Join(" + ", outList);

@@ -92,7 +92,7 @@ internal sealed class QuickThrowController : IBindingHost
     public void Stop()
     {
         _cfg.Settings.PropertyChanged -= OnSettingsPropertyChanged;
-        SnipCancel("終了");
+        SnipCancel(Lang.T("終了", "quit"));
         SetFollow(false);
         _quickTimer?.Stop();
         try { _marker?.Dispose(); } catch { }
@@ -159,7 +159,7 @@ internal sealed class QuickThrowController : IBindingHost
         if (raw.Length > 0 && kkey.Length == 0 && Binding.Normalize(raw).Length > 0)
         {
             // Poll が1秒ごとに読み直すので、同じ不正値は1回だけ書く（毎秒 app.log に出さない）
-            if (raw != _warnedBadKey) AppLog.Warning($"quick_key設定が無効のため無視: {raw}");
+            if (raw != _warnedBadKey) AppLog.Warning(Lang.T($"quick_key設定が無効のため無視: {raw}", $"quick_key setting is invalid, ignored: {raw}"));
             _warnedBadKey = raw;
         }
         else _warnedBadKey = null;
@@ -167,7 +167,7 @@ internal sealed class QuickThrowController : IBindingHost
         string hot = Binding.Normalize(rawHot);
         if (hot.Length > 0 && Binding.Validate(hot).Length > 0)
         {
-            if (rawHot != _warnedBadHot) AppLog.Warning($"hotkey設定が無効のため無視: {rawHot}");
+            if (rawHot != _warnedBadHot) AppLog.Warning(Lang.T($"hotkey設定が無効のため無視: {rawHot}", $"hotkey setting is invalid, ignored: {rawHot}"));
             _warnedBadHot = rawHot;
             hot = "";
         }
@@ -177,7 +177,7 @@ internal sealed class QuickThrowController : IBindingHost
         string snip = Binding.Normalize(rawSnip);
         if (snip.Length > 0 && Binding.Validate(snip).Length > 0)
         {
-            if (rawSnip != _warnedBadSnip) AppLog.Warning($"snip_hotkey設定が無効のため無視: {rawSnip}");
+            if (rawSnip != _warnedBadSnip) AppLog.Warning(Lang.T($"snip_hotkey設定が無効のため無視: {rawSnip}", $"snip_hotkey setting is invalid, ignored: {rawSnip}"));
             _warnedBadSnip = rawSnip;
             snip = "";
         }
@@ -275,21 +275,21 @@ internal sealed class QuickThrowController : IBindingHost
             {
                 var parts = new List<string>();
                 if (btn != "off") parts.Add(QuickButtonLabel(btn));
-                if (kkey.Length > 0) parts.Add(Binding.Label(kkey) + " 長押し");
-                _setStatus($"クイックぶん投げON: {string.Join("・", parts)}");
+                if (kkey.Length > 0) parts.Add(Binding.Label(kkey) + Lang.T(" 長押し", " (hold)"));
+                _setStatus(Lang.T($"クイックぶん投げON: {string.Join("・", parts)}", $"Quick throw ON: {string.Join(", ", parts)}"));
             }
             else
             {
-                _setStatus("クイックぶん投げOFF");
+                _setStatus(Lang.T("クイックぶん投げOFF", "Quick throw OFF"));
             }
             // ホットキーを設定したのに発火待ちが残らなかった場合は、その理由を後から出す
             // （最後のSetStatusが見える）
             if (hot.Length > 0 && Input.Hotkey() != hot)
-                _setStatus($"ぶん投げホットキー: {Binding.Label(hot)} はクイックぶん投げの起動に使用中のため発火しません");
+                _setStatus(Lang.T($"ぶん投げホットキー: {Binding.Label(hot)} はクイックぶん投げの起動に使用中のため発火しません", $"Throw hotkey: {Binding.Label(hot)} won't fire because it is used to start quick throw"));
             else if (hotLost.Length > 0)
-                _setStatus($"ぶん投げホットキー: {Binding.Label(hotLost)} はキー起動に使用中のため発火しません");
+                _setStatus(Lang.T($"ぶん投げホットキー: {Binding.Label(hotLost)} はキー起動に使用中のため発火しません", $"Throw hotkey: {Binding.Label(hotLost)} won't fire because it is used by the quick-throw key"));
             if (snip.Length > 0 && Input.SnipHotkey() != snip)
-                _setStatus($"範囲ドラッグのキー: {Binding.Label(snip)} は他の入力に使用中のため発火しません");
+                _setStatus(Lang.T($"範囲ドラッグのキー: {Binding.Label(snip)} は他の入力に使用中のため発火しません", $"Select-area key: {Binding.Label(snip)} won't fire because it is used by another input"));
         }
     }
 
@@ -352,12 +352,12 @@ internal sealed class QuickThrowController : IBindingHost
 
     /// <summary>設定ページの選択肢と同じラベル。
     /// ON直後の一言が画面と違う語だと、別の設定に見えて紛らわしい</summary>
-    private static string QuickButtonLabel(string btn) => btn switch
+    internal static string QuickButtonLabel(string btn) => btn switch
     {
-        "wheel" => "ホイールクリック（中央）",
-        "back" => "マウス「戻る」ボタン",
-        "forward" => "マウス「進む」ボタン",
-        "both" => "戻る・進む 両方",
+        "wheel" => Lang.T("ホイールクリック（中央）", "Wheel click (middle)"),
+        "back" => Lang.T("マウス「戻る」ボタン", "Mouse Back button"),
+        "forward" => Lang.T("マウス「進む」ボタン", "Mouse Forward button"),
+        "both" => Lang.T("戻る・進む 両方", "Both Back and Forward"),
         _ => btn,
     };
 
@@ -396,14 +396,16 @@ internal sealed class QuickThrowController : IBindingHost
             {
                 if (chat.Absorbed)
                 {
-                    AppLog.Info($"quick chatter: ボタンが一瞬離れた（{chat.GapMs}ms）。離しを無視して描き続けた（quick_chatter_ms={chat.ChatterMs}）");
+                    AppLog.Info(Lang.T($"quick chatter: ボタンが一瞬離れた（{chat.GapMs}ms）。離しを無視して描き続けた（quick_chatter_ms={chat.ChatterMs}）",
+                        $"quick chatter: the button was released briefly ({chat.GapMs}ms). Ignored the release and kept drawing (quick_chatter_ms={chat.ChatterMs})"));
                 }
                 else
                 {
-                    AppLog.Info($"quick chatter?: 離して {chat.GapMs}ms で押し直し（quick_chatter_ms={chat.ChatterMs} を超えたので別の四角として扱った）");
+                    AppLog.Info(Lang.T($"quick chatter?: 離して {chat.GapMs}ms で押し直し（quick_chatter_ms={chat.ChatterMs} を超えたので別の四角として扱った）",
+                        $"quick chatter?: pressed again {chat.GapMs}ms after release (over quick_chatter_ms={chat.ChatterMs}, so treated as a new rectangle)"));
                 }
                 // 回数・ms は app.log だけ。状態欄の後ろには固定の一言（20秒残る）
-                SetNote?.Invoke("⚠ チャタリングしてるかも！");
+                SetNote?.Invoke(Lang.T("⚠ チャタリングしてるかも！", "⚠ Mouse button may be double-clicking (chatter)!"));
             }
         }
         catch (Exception e)
@@ -436,7 +438,7 @@ internal sealed class QuickThrowController : IBindingHost
                 catch (Exception e)
                 {
                     AppLog.Error("quick release failed", e);
-                    _setStatus("クイック失敗（ログ参照）");
+                    _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
                 }
             }
             else if (kd == QuickInputWatcher.KdDown && _quickKeyTok.Length > 0
@@ -479,7 +481,7 @@ internal sealed class QuickThrowController : IBindingHost
                         catch (Exception e)
                         {
                             AppLog.Error("quick key release failed", e);
-                            _setStatus("クイック失敗（ログ参照）");
+                            _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
                         }
                     }
                 }
@@ -554,13 +556,13 @@ internal sealed class QuickThrowController : IBindingHost
             o.Cancelled = r => SnipCancel(r);
             _snip = o;
             o.Run();
-            AppLog.Info("snip: 開始");
+            AppLog.Info(Lang.T("snip: 開始", "snip: started"));
             return true;
         }
         catch (Exception e)
         {
             AppLog.Error("snip start failed", e);
-            SnipCancel("開始に失敗");
+            SnipCancel(Lang.T("開始に失敗", "failed to start"));
             return false;
         }
     }
@@ -574,7 +576,7 @@ internal sealed class QuickThrowController : IBindingHost
         _snip?.BeginSelection(x, y, _quickGeo.W, _quickGeo.H, CaptureBorder.Px);   // 四角の中は暗くしない（ダミー枠と同じ計算）
         _quickKdown = false;
         BeginAt(x, y, marker: false);   // 枠は覆いが描く
-        if (!_quickFollow) SnipCancel("四角を描き始められない");
+        if (!_quickFollow) SnipCancel(Lang.T("四角を描き始められない", "could not start drawing the rectangle"));
     }
 
     /// <summary>覆いの上で左ボタンを離した（物理px）。覆いを閉じ、画面の書き換えを待ってから確定する</summary>
@@ -587,13 +589,13 @@ internal sealed class QuickThrowController : IBindingHost
         {
             o?.Finish();
             try { Native.DwmFlush(); } catch { }
-            AppLog.Info($"snip: 離した {d.X},{d.Y} -> {x1},{y1}");
+            AppLog.Info(Lang.T($"snip: 離した {d.X},{d.Y} -> {x1},{y1}", $"snip: released {d.X},{d.Y} -> {x1},{y1}"));
             Release(new QuickInputWatcher.RectResult(d.X, d.Y, x1, y1));
         }
         catch (Exception e)
         {
             AppLog.Error("snip release failed", e);
-            _setStatus("クイック失敗（ログ参照）");
+            _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
         }
         finally
         {
@@ -610,7 +612,7 @@ internal sealed class QuickThrowController : IBindingHost
         _snip = null;
         _snipActive = _snipDragging = false;
         o?.Finish();
-        AppLog.Info($"snip: 取り消し（{reason}）");
+        AppLog.Info(Lang.T($"snip: 取り消し（{reason}）", $"snip: cancelled ({reason})"));
         if (dragging)
         {
             try { CancelRestore(); }
@@ -654,7 +656,7 @@ internal sealed class QuickThrowController : IBindingHost
         {
             // 窓が未開でも使えるのがこの機能の肝。開いた窓は同じtick内で消すので
             // 跳滅は見えない
-            _setStatus("クイック失敗（ログ参照）");
+            _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
             SetFollow(false);
             return;
         }
@@ -713,15 +715,17 @@ internal sealed class QuickThrowController : IBindingHost
             // 消した窓（追随していた場合は動かした窓）を必ず前へ戻して見せる
             CancelRestore();
             _quickPreRect = null;
-            _setStatus($"クイックぶん投げ: 四角が小さいので取り消しました（{minW}x{minH} px 以上。" +
-                      "窓は元の位置・サイズへ戻しています）");
+            _setStatus(Lang.T($"クイックぶん投げ: 四角が小さいので取り消しました（{minW}x{minH} px 以上。" +
+                      "窓は元の位置・サイズへ戻しています）",
+                      $"Quick throw: cancelled because the rectangle is too small (at least {minW}x{minH} px). " +
+                      "Restored the window's position and size"));
             return;
         }
         var cap = _ops.EnsureCaptureForQuick();
         if (cap is null)
         {
             // 押してすぐ離して追跡が始まらなかった場合も、この経路で窓を開いて寄せる
-            _setStatus("クイック失敗（ログ参照）");
+            _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
             StopMarker();
             return;
         }
@@ -758,8 +762,8 @@ internal sealed class QuickThrowController : IBindingHost
         bool busyBefore = _ops.ThrowBusy;
         _ops.ThrowManual();   // クイックも manual 源
         if (busyBefore)
-            _setStatus($"クイックぶん投げ: 領域 ({l},{t}) {w}x{h} へ移動（ぶん投げ中のため実行は「ぶん投げる」ボタンで）");
+            _setStatus(Lang.T($"クイックぶん投げ: 領域 ({l},{t}) {w}x{h} へ移動（ぶん投げ中のため実行は「ぶん投げる」ボタンで）", $"Quick throw: moved to area ({l},{t}) {w}x{h} (already running, so click \"Throw\" to run)"));
         else
-            _setStatus($"クイックぶん投げ: 領域 ({l},{t}) {w}x{h} をぶん投げ開始");
+            _setStatus(Lang.T($"クイックぶん投げ: 領域 ({l},{t}) {w}x{h} をぶん投げ開始", $"Quick throw: throwing area ({l},{t}) {w}x{h}"));
     }
 }

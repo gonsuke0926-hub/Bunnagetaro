@@ -201,7 +201,7 @@ public sealed class ScreenshotPopup : Window
 
     public ScreenshotPopup(string file, string ts, Action<string> setStatus, string? body = null)
     {
-        Title = $"スクショ — {ts}";
+        Title = Lang.T($"スクショ — {ts}", $"Screenshot — {ts}");
         SizeToContent = SizeToContent.WidthAndHeight;
         ResizeMode = ResizeMode.CanResize;   // 広げ縮めできる（大きさは保存しない）
         MinWidth = 160;
@@ -212,7 +212,7 @@ public sealed class ScreenshotPopup : Window
 
         // 下の「画像をコピー」行は無くし、右クリックは「スクショをコピー」だけ（答えのコピーは本文の右クリックで）
         var menu = new ContextMenu();
-        var miImg = new MenuItem { Header = "スクショをコピー", IsEnabled = !string.IsNullOrEmpty(file) };
+        var miImg = new MenuItem { Header = Lang.T("スクショをコピー", "Copy screenshot"), IsEnabled = !string.IsNullOrEmpty(file) };
         miImg.Click += (_, _) => LogPage.CopyShotToClipboard(file, setStatus);
         menu.Items.Add(miImg);
 

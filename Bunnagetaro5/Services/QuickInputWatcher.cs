@@ -280,7 +280,7 @@ public sealed class QuickInputWatcher
         {
             // 同じ入力を「四角の開始」と「その場でぶん投げる」の両方にはできない（押すたびに
             // ぶん投げが走る）。開始を優先して発火待ちを外す（UI側が理由を表示する）
-            AppLog.Info($"開始キーとぶん投げホットキーが同じ入力のため発火待ちを外した: {tok}");
+            AppLog.Info(Lang.T($"開始キーとぶん投げホットキーが同じ入力のため発火待ちを外した: {tok}", $"The quick-throw key and the throw hotkey are the same input, so the hotkey was removed: {tok}"));
             _hot = null;
             _hotTok = "";
             _hotDown = false;
@@ -541,7 +541,7 @@ public sealed class QuickInputWatcher
         }
         catch (Exception e)
         {
-            AppLog.Error("入力フック（マウス）で想定外", e);
+            AppLog.Error(Lang.T("入力フック（マウス）で想定外", "Unexpected error in the input hook (mouse)"), e);
         }
         return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
@@ -661,7 +661,7 @@ public sealed class QuickInputWatcher
         }
         catch (Exception e)
         {
-            AppLog.Error("入力フック（キーボード）で想定外", e);
+            AppLog.Error(Lang.T("入力フック（キーボード）で想定外", "Unexpected error in the input hook (keyboard)"), e);
         }
         return CallNextHookEx(_khook, nCode, wParam, lParam);
     }
@@ -684,14 +684,14 @@ public sealed class QuickInputWatcher
                 if (hhk == IntPtr.Zero)
                 {
                     LastError = $"SetWindowsHookExW(mouse) err={Marshal.GetLastWin32Error()}";
-                    AppLog.Warning($"クイック入力フックが張れない: {LastError}");
+                    AppLog.Warning(Lang.T($"クイック入力フックが張れない: {LastError}", $"Could not install the quick input hook: {LastError}"));
                 }
             }
             catch (Exception e)
             {
                 _hook = IntPtr.Zero;
                 LastError = e.ToString();
-                AppLog.Error("クイック入力フック設定で例外", e);
+                AppLog.Error(Lang.T("クイック入力フック設定で例外", "Exception while setting the quick input hook"), e);
             }
         }
         if (k && _khook == IntPtr.Zero)
@@ -703,14 +703,14 @@ public sealed class QuickInputWatcher
                 if (hhk == IntPtr.Zero)
                 {
                     LastError = $"SetWindowsHookExW(key) err={Marshal.GetLastWin32Error()}";
-                    AppLog.Warning($"ホットキーフックが張れない: {LastError}");
+                    AppLog.Warning(Lang.T($"ホットキーフックが張れない: {LastError}", $"Could not install the hotkey hook: {LastError}"));
                 }
             }
             catch (Exception e)
             {
                 _khook = IntPtr.Zero;
                 LastError = e.ToString();
-                AppLog.Error("ホットキーフック設定で例外", e);
+                AppLog.Error(Lang.T("ホットキーフック設定で例外", "Exception while setting the hotkey hook"), e);
             }
         }
     }
@@ -728,7 +728,7 @@ public sealed class QuickInputWatcher
         if (which == "m" && _hook != IntPtr.Zero)
         {
             try { UnhookWindowsHookEx(_hook); }
-            catch (Exception e) { AppLog.Error("クイック入力フック解除で例外", e); }
+            catch (Exception e) { AppLog.Error(Lang.T("クイック入力フック解除で例外", "Exception while removing the quick input hook"), e); }
             _hook = IntPtr.Zero;
             Volatile.Write(ref _drag, null);
             Volatile.Write(ref _result, null);
@@ -739,7 +739,7 @@ public sealed class QuickInputWatcher
         else if (which == "k" && _khook != IntPtr.Zero)
         {
             try { UnhookWindowsHookEx(_khook); }
-            catch (Exception e) { AppLog.Error("ホットキーフック解除で例外", e); }
+            catch (Exception e) { AppLog.Error(Lang.T("ホットキーフック解除で例外", "Exception while removing the hotkey hook"), e); }
             _khook = IntPtr.Zero;
             _hotDown = false;
             _snipDown = false;

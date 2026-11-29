@@ -32,8 +32,8 @@ public partial class AnswerView : UserControl
     private readonly RichTextBox _body = new();
 
     // 追加の問いの1行欄。枠の子なので窓の出し入れ・透明度・色へついてくる
-    private readonly TextBlock _followLbl = new() { Text = "たずねる" };
-    private readonly CheckBox _followChk = new() { Content = "画像も", IsChecked = false };
+    private readonly TextBlock _followLbl = new() { Text = Lang.T("たずねる", "Ask") };
+    private readonly CheckBox _followChk = new() { Content = Lang.T("画像も", "With image"), IsChecked = false };
     private readonly TextBox _followEnt = new();
     private readonly DockPanel _followRow = new();
 
@@ -171,9 +171,9 @@ public partial class AnswerView : UserControl
     /// 式の上は式の画像に付けた「LaTeXでコピー」「画像でコピー」が出る</summary>
     private void BuildLogCopyMenu()
     {
-        var miSel = new MenuItem { Header = "コピー" };
+        var miSel = new MenuItem { Header = Lang.T("コピー", "Copy") };
         miSel.Click += (_, _) => CopyAnswer(SelectedCopy());
-        var miAll = new MenuItem { Header = "答えをすべてコピー" };
+        var miAll = new MenuItem { Header = Lang.T("答えをすべてコピー", "Copy full answer") };
         miAll.Click += (_, _) => CopyAnswer(FullCopy());
         var menu = new ContextMenu();
         menu.Items.Add(miSel);
@@ -416,9 +416,9 @@ public partial class AnswerView : UserControl
     /// <summary>右クリックメニュー。選択無しは上だけ出ない</summary>
     private void BuildCopyMenu()
     {
-        var miSel = new MenuItem { Header = "選択部分をコピー (Ctrl+C)" };
+        var miSel = new MenuItem { Header = Lang.T("選択部分をコピー (Ctrl+C)", "Copy selection (Ctrl+C)") };
         miSel.Click += (_, _) => CopyAnswer(SelectedCopy());
-        var miAll = new MenuItem { Header = "全文をコピー" };
+        var miAll = new MenuItem { Header = Lang.T("全文をコピー", "Copy full answer") };
         miAll.Click += (_, _) => CopyAnswer(FullCopy());
         var menu = new ContextMenu();
         menu.Items.Add(miSel);

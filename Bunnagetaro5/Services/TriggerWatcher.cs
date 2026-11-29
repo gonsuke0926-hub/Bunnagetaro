@@ -102,7 +102,7 @@ public sealed class TriggerWatcher
             try { iv = _params().Interval; } catch { iv = 1.0; }
             if (stop.Wait(TimeSpan.FromSeconds(iv))) break;
             try { Tick(); }
-            catch (Exception e) { AppLog.Error("自動トリガの巡回に失敗", e); }
+            catch (Exception e) { AppLog.Error(Lang.T("自動トリガの巡回に失敗", "Auto trigger polling failed"), e); }
         }
     }
 

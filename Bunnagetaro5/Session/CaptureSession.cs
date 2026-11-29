@@ -243,7 +243,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
             try { b?.Close(); } catch (InvalidOperationException) { }
             try { pn?.Close(); } catch (InvalidOperationException) { }
             try { sp?.Close(); } catch (InvalidOperationException) { }
-            _setStatus("キャプチャ窓を閉じました");
+            _setStatus(Lang.T("キャプチャ窓を閉じました", "Capture window closed"));
         };
         _capture = w;
         var bar = new ChromeBar(_cfg, this, w);
@@ -263,7 +263,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
 
         _vis.BeginOpen(animate, forQuick, QuickReveal.ShowCloaked, QuickReveal.Uncloak);
         Status.CaptureOpen = true;
-        _setStatus("キャプチャ窓を開きました");
+        _setStatus(Lang.T("キャプチャ窓を開きました", "Capture window opened"));
         bar.SetStatusText(_statusText());
         _chromeSync = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _chromeSync.Tick += (_, _) => _placer.TickInsurance();
@@ -279,7 +279,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
 
     // ---------------- 窓を開いた直後の案内（本体は HintController） ----------------
 
-    public const string HintText = HintController.HintText;
+    public static string HintText => HintController.HintText;
     public const int HintMs = HintController.HintMs;
     public static string HintTextFor(bool quickOn, string quickButton) => HintController.HintTextFor(quickOn, quickButton);
     public void ShowHint() => _hint.ShowHint();
@@ -328,7 +328,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
         WriteSelf(() => _cfg.Settings.Mode = on ? "auto" : "manual");
         _cfg.Save();
         // 解答欄の撮る前消しは manual/auto 問わず ThrowController.TranslateNow が消す（自動発火も同じ経路）
-        _setStatus(on ? "自動トリガON（監視開始）" : "自動トリガOFF（「ぶん投げる」ボタンで都度）");
+        _setStatus(on ? Lang.T("自動トリガON（監視開始）", "Auto trigger ON (watching)") : Lang.T("自動トリガOFF（「ぶん投げる」ボタンで都度）", "Auto trigger OFF (click \"Throw\" each time)"));
     }
 
     /// <summary>
@@ -340,7 +340,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
         string? note = SettingsView?.TryCommitForExternal();
         if (note is not null)
         {
-            _setStatus("プリセットを切り替えませんでした（設定タブ: " + note + "）");
+            _setStatus(Lang.T("プリセットを切り替えませんでした（設定タブ: " + note + "）", "Did not switch the preset (Settings: " + note + ")"));
             return false;
         }
         if (name == _cfg.Settings.PromptActive) return true;
@@ -357,7 +357,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
         // WriteSelf の中の書き換えは OnSettingsPropertyChanged を通らないので、ここで設定ページからの切り替えと同じ塗り直しをする
         SyncBarFromCfg();
         Throw.AfterRunCfgChange();   // プリセットでモデル・載せ方が変わる時の載せ直し（_after_run_cfg_change）
-        _setStatus("プリセット: " + name);
+        _setStatus(Lang.T("プリセット: ", "Preset: ") + name);
         return true;
     }
 

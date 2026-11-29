@@ -1,3 +1,4 @@
+using Bunnagetaro5.Services;
 namespace Bunnagetaro5.Status;
 
 /// <summary>
@@ -6,7 +7,7 @@ namespace Bunnagetaro5.Status;
 /// </summary>
 public sealed class StatusModel
 {
-    private string _msg = "待機中";
+    private string _msg = Lang.T("待機中", "Idle");
     private DateTime _shownUtc = DateTime.UtcNow;
     private int _busyDotPhase;           // ぶん投げ中の点 0→1→2→3 と1周期
 
@@ -47,7 +48,7 @@ public sealed class StatusModel
     }
 
     private string WithNote(string s) =>
-        _note.Length > 0 && DateTime.UtcNow < _noteUntilUtc ? s + "　" + _note : s;
+        _note.Length > 0 && DateTime.UtcNow < _noteUntilUtc ? s + Lang.T("　", "  ") + _note : s;
 
     /// <summary>350msごとの文言</summary>
     public string Tick() => WithNote(TickCore());
@@ -59,7 +60,7 @@ public sealed class StatusModel
             _busyDotPhase = (_busyDotPhase + 1) % 4;
             var dots = new string('.', _busyDotPhase);
             // 本文より先に思考が届いている段は「思考中」で動いている印を出す
-            return Thinking ? "思考中" + dots : "ぶん投げ中" + dots;
+            return Thinking ? Lang.T("思考中", "Thinking") + dots : Lang.T("ぶん投げ中", "Throwing") + dots;
         }
         _busyDotPhase = 0;
         var d = new string('.', TrigTicks % 4);
@@ -68,14 +69,14 @@ public sealed class StatusModel
             // 点は付けない（動いている印に見える。AIサーバー未起動・モデル未導入・vision非対応とも）
             return EnvProblem;
         if (WarmRunning)
-            return "AIモデル準備中" + d;
+            return Lang.T("AIモデル準備中", "Loading the LLM") + d;
         if (TrigDetect && TriggerEnabled())
-            return "動作検知中" + d;
+            return Lang.T("動作検知中", "Detecting motion") + d;
         if ((DateTime.UtcNow - _shownUtc).TotalSeconds > 12)
         {
             if (TriggerEnabled())
-                return "監視中" + d;
-            return "待機中";
+                return Lang.T("監視中", "Watching") + d;
+            return Lang.T("待機中", "Idle");
         }
         return _msg;
     }

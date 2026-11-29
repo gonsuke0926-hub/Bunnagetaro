@@ -37,7 +37,7 @@ public sealed class LogStore
             {
                 Entries = new List<JsonObject>();
                 if (ReadInto(_paths.EntriesJson + ".bak"))
-                    AppLog.Warning("entries.json が読めず、.bakから復旧しました");
+                    AppLog.Warning(Lang.T("entries.json が読めず、.bakから復旧しました", "entries.json could not be read; recovered from .bak"));
             }
             // 新しい順。同じ ts の並びはファイル内の順を保つ（Pythonの安定ソートと同じ）
             Entries = Entries
@@ -47,7 +47,7 @@ public sealed class LogStore
                 .Select(p => p.e)
                 .ToList();
             if (FinalizePendingLocked() > 0)
-                AppLog.Warning("ぶん投げ途中だった条目を検知し、失敗確定に書き換えました");
+                AppLog.Warning(Lang.T("ぶん投げ途中だった条目を検知し、失敗確定に書き換えました", "Found unfinished entries and marked them as failed"));
             // クラッシュ残骸の entries.<pid>.tmp を掃討
             // （本アプリは単一インスタンス想定。多重起動時は自分以外のtmpを消す）
             try
@@ -107,13 +107,14 @@ public sealed class LogStore
     }
 
     /// <summary>起動時にpending残りをfail確定。</summary>
-    public int FinalizePending(string reason = "(中断: アプリ終了)")
+    public int FinalizePending(string? reason = null)
     {
         lock (_lock) return FinalizePendingLocked(reason);
     }
 
-    private int FinalizePendingLocked(string reason = "(中断: アプリ終了)")
+    private int FinalizePendingLocked(string? reason = null)
     {
+        reason ??= Lang.T("(中断: アプリ終了)", "(interrupted: app closed)");
         int n = 0;
         bool changed = false;
         foreach (JsonObject e in Entries)

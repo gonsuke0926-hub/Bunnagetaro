@@ -82,12 +82,14 @@ public static class BuiltinOcr
             _engineModel = "";
             string dir = DirOf(m);
             if (!ModelsPresent(m))
-                throw new OllamaException("内蔵の OCR のモデルが見つかりません（" + dir + "）。配布フォルダごと置き直してください");
+                throw new OllamaException(Lang.T("内蔵の OCR のモデルが見つかりません（" + dir + "）。配布フォルダごと置き直してください",
+                    "Built-in OCR model not found (" + dir + "). Re-extract all files from the zip folder"));
             var sw = Stopwatch.StartNew();
             _engine = new PpOcrEngine(Path.Combine(dir, "det.onnx"), Path.Combine(dir, "rec.onnx"),
                                       Path.Combine(dir, "rec.yml"));
             _engineModel = m;
-            AppLog.Info("内蔵の OCR を読み込みました（" + m + "・" + _engine.Backend + "・" + sw.ElapsedMilliseconds + "ms）");
+            AppLog.Info(Lang.T("内蔵の OCR を読み込みました（" + m + "・" + _engine.Backend + "・" + sw.ElapsedMilliseconds + "ms）",
+                               "Loaded built-in OCR (" + m.Replace("（内蔵）", " (built-in)") + ", " + _engine.Backend + ", " + sw.ElapsedMilliseconds + " ms)"));
             return _engine;
         }
     }
@@ -117,7 +119,7 @@ public static class BuiltinOcr
                 finally { RunLock.Release(); }
             }
         }
-        catch (Exception ex) { AppLog.Warning("内蔵の OCR の読み込みに失敗: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warning(Lang.T("内蔵の OCR の読み込みに失敗: ", "Failed to load the built-in OCR: ") + ex.Message); }
     });
 
     internal static int[] WarmedWidths(string? model = null) => Engine(model).RecWidthsSeen();
@@ -131,7 +133,7 @@ public static class BuiltinOcr
     {
         if (!RunLock.Wait(timeoutMs))
         {
-            AppLog.Warning("内蔵の OCR: 読んでいる最中なのでモデルを外さなかった");
+            AppLog.Warning(Lang.T("内蔵の OCR: 読んでいる最中なのでモデルを外さなかった", "Built-in OCR: the model was not unloaded because a read is in progress"));
             return false;
         }
         try
@@ -243,11 +245,12 @@ public static class BuiltinOcr
                     {
                         var sw = Stopwatch.StartNew();
                         _layoutModel = new LayoutModel(LayoutModelPath);
-                        AppLog.Info("レイアウトのモデルを読み込みました（" + _layoutModel.Backend + "・" + sw.ElapsedMilliseconds + "ms）");
+                        AppLog.Info(Lang.T("レイアウトのモデルを読み込みました（" + _layoutModel.Backend + "・" + sw.ElapsedMilliseconds + "ms）",
+                                           "Loaded layout model (" + _layoutModel.Backend + ", " + sw.ElapsedMilliseconds + " ms)"));
                     }
-                    else AppLog.Warning("レイアウトのモデルがありません: " + LayoutModelPath);
+                    else AppLog.Warning(Lang.T("レイアウトのモデルがありません: ", "Layout model not found: ") + LayoutModelPath);
                 }
-                catch (Exception ex) { AppLog.Warning("レイアウトのモデルを読み込めません: " + ex.Message); }
+                catch (Exception ex) { AppLog.Warning(Lang.T("レイアウトのモデルを読み込めません: ", "Could not load the layout model: ") + ex.Message); }
             }
         }
         if (_layoutModel is null) return null;
@@ -266,7 +269,7 @@ public static class BuiltinOcr
         }
         catch (Exception ex)
         {
-            AppLog.Warning("レイアウトのモデルで区画を探せません: " + ex.Message);
+            AppLog.Warning(Lang.T("レイアウトのモデルで区画を探せません: ", "Could not find regions with the layout model: ") + ex.Message);
             return null;
         }
     }
@@ -435,7 +438,8 @@ public sealed class PpOcrEngine : IDisposable
             catch (Exception ex)
             {
                 rec?.Dispose();
-                AppLog.Warning("内蔵の OCR: GPU（DirectML）が使えないので CPU で読みます（" + ex.GetType().Name + ": " + ex.Message + "）");
+                AppLog.Warning(Lang.T("内蔵の OCR: GPU（DirectML）が使えないので CPU で読みます（" + ex.GetType().Name + ": " + ex.Message + "）",
+                                      "Built-in OCR: GPU (DirectML) unavailable, falling back to CPU (" + ex.GetType().Name + ": " + ex.Message + ")"));
             }
             using (var recSo = CpuOptions()) _rec = new InferenceSession(recPath, recSo);
             try { _recIn = _rec.InputMetadata.Keys.First(); }
@@ -620,7 +624,8 @@ public sealed class PpOcrEngine : IDisposable
         var o = (DenseTensor<float>)res.First().AsTensor<float>();
         // 辞書とモデルの文字の数がずれると、番号がずれた所から先の字が抜ける。黙って読み違えない
         if (o.Dimensions[2] != Dict.Length)
-            throw new OllamaException($"内蔵の OCR の辞書（{Dict.Length}字）とモデル（{o.Dimensions[2]}字）が合いません");
+            throw new OllamaException(Lang.T($"内蔵の OCR の辞書（{Dict.Length}字）とモデル（{o.Dimensions[2]}字）が合いません",
+                $"The built-in OCR dictionary ({Dict.Length} chars) does not match the model ({o.Dimensions[2]} chars)"));
         return PpOcrPost.CtcDecode(o.Buffer.Span, o.Dimensions[1], o.Dimensions[2], Dict);
     }
 

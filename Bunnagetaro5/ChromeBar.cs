@@ -107,7 +107,7 @@ public class ChromeBar : Window
         _cap = cap;
 
         // Tkの overrideredirect 相当: 枠なし・透明地・タスクバーに出さない
-        Title = "バー";
+        Title = Lang.T("バー", "Bar");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -211,7 +211,7 @@ public class ChromeBar : Window
         _handle.Height = 20;
         _handle.Background = Brushes.Transparent;
         _handle.Cursor = Cursors.SizeAll;
-        _handle.ToolTip = "ドラッグして移動";
+        _handle.ToolTip = Lang.T("ドラッグして移動", "Drag to move");
         _handleDots.Clear();
         foreach (double y in new[] { 3.5, 8.8, 14.1 })
         {
@@ -257,7 +257,7 @@ public class ChromeBar : Window
             Height = 26,
             Margin = new Thickness(6, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "ぶん投げる",
+            ToolTip = Lang.T("ぶん投げる", "Throw"),
         };
         ToolTipService.SetInitialShowDelay(_translateBtn, 220);
         _translateBtn.Click += Translate_Click;
@@ -297,7 +297,7 @@ public class ChromeBar : Window
             Padding = new Thickness(8, 2, 4, 2),
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 12.5,
-            ToolTip = "使うプリセット",
+            ToolTip = Lang.T("使うプリセット", "Active preset"),
         };
         ToolTipService.SetInitialShowDelay(_presetCb, 220);
         _presetCb.SelectionChanged += Preset_Changed;
@@ -326,7 +326,7 @@ public class ChromeBar : Window
             Height = 26,
             Margin = new Thickness(4, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "キャプチャ窓を閉じる",
+            ToolTip = Lang.T("キャプチャ窓を閉じる", "Close the capture window"),
         };
         ToolTipService.SetInitialShowDelay(closeBtn, 220);
         closeBtn.Click += (_, _) => _host.CloseCaptureAll();
@@ -340,7 +340,7 @@ public class ChromeBar : Window
         // 2行目: ステータス（バーの幅いっぱいまで使い、長い文でもバー自体は伸びない）
         _statusText = new TextBlock
         {
-            Text = "待機中",
+            Text = Lang.T("待機中", "Idle"),
             FontSize = 12,
             Foreground = BrushOf("Subtle"),
             TextWrapping = TextWrapping.NoWrap,
@@ -405,11 +405,11 @@ public class ChromeBar : Window
     private void UpdateToggleTooltips()
     {
         if (_linkTgl is not null)
-            _linkTgl.ToolTip = _linkTgl.IsChecked == true ? "くっつける: ON" : "くっつける: OFF";
+            _linkTgl.ToolTip = _linkTgl.IsChecked == true ? Lang.T("くっつける: ON", "Attach: ON") : Lang.T("くっつける: OFF", "Attach: OFF");
         if (_autoTgl is not null)
-            _autoTgl.ToolTip = _autoTgl.IsChecked == true ? "自動トリガ: ON" : "自動トリガ: OFF";
+            _autoTgl.ToolTip = _autoTgl.IsChecked == true ? Lang.T("自動トリガ: ON", "Auto trigger: ON") : Lang.T("自動トリガ: OFF", "Auto trigger: OFF");
         if (_passTgl is not null)
-            _passTgl.ToolTip = _passTgl.IsChecked == true ? "透過: ON" : "透過: OFF";
+            _passTgl.ToolTip = _passTgl.IsChecked == true ? Lang.T("透過: ON", "Click-through: ON") : Lang.T("透過: OFF", "Click-through: OFF");
     }
 
     // ---------------- 配置 ----------------
@@ -533,7 +533,7 @@ public class ChromeBar : Window
     {
         _translateIcon.Data = Geometry.Parse(busy ? StopIconData : PlayIconData);
         _translateBtn.Tag = busy ? "busy" : null;
-        _translateBtn.ToolTip = busy ? "やめる" : "ぶん投げる";
+        _translateBtn.ToolTip = busy ? Lang.T("やめる", "Cancel") : Lang.T("ぶん投げる", "Throw");
         _translateBtn.IsEnabled = !cancelling;
     }
 
@@ -596,12 +596,12 @@ public class ChromeBar : Window
         }
         if (!Native.SetClickThrough(cap, on))
         {
-            AppLog.Error("set_click_through 失敗（透過の反映が確認できない）");
+            AppLog.Error(Lang.T("set_click_through 失敗（透過の反映が確認できない）", "set_click_through failed (could not confirm click-through was applied)"));
             SetToggle(_passTgl, false);
             _passthru = false;
             _cfg.Settings.ChromePassthru = false;
             _cfg.Save();
-            _host.SetStatus("透過切替に失敗（ログ参照）");
+            _host.SetStatus(Lang.T("透過切替に失敗（ログ参照）", "Could not switch click-through (see log)"));
             _host.SyncPanelPassthru(false);
             return;
         }
@@ -610,8 +610,8 @@ public class ChromeBar : Window
         _cfg.Save();
         _host.SyncPanelPassthru(on);
         _host.SetStatus(on
-            ? "透過ON: キャプチャ窓は移動・サイズ変更できません（操作にはOFFに）"
-            : "透過OFF: 窓内をドラッグして移動・訳文をドラッグして選択コピーできます");
+            ? Lang.T("透過ON: キャプチャ窓は移動・サイズ変更できません（操作にはOFFに）", "Click-through ON: the capture window can't be moved or resized (turn OFF to operate it)")
+            : Lang.T("透過OFF: 窓内をドラッグして移動・訳文をドラッグして選択コピーできます", "Click-through OFF: drag inside the window to move it, drag the translation to select and copy"));
     }
 
     private void SetToggle(ToggleButton t, bool v)
@@ -689,7 +689,7 @@ public class ChromeBar : Window
     {
         var h = new WindowInteropHelper(this).Handle;
         if (h != IntPtr.Zero && !Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("バーの SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("バーの SetWindowDisplayAffinity 失敗", "Bar: SetWindowDisplayAffinity failed"));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -703,7 +703,7 @@ public class ChromeBar : Window
         // （バーが撮る範囲に重なることがあっても写らない）
         Native.NoTransitions(h);
         if (!Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("バーの SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("バーの SetWindowDisplayAffinity 失敗", "Bar: SetWindowDisplayAffinity failed"));
 
         // 保存済み透過が ON なら開いた瞬間に素通しを適用（失敗時は OFF に戻して保存）
         if (_passthru)
@@ -711,7 +711,7 @@ public class ChromeBar : Window
             var cap = CapRootHwnd;
             if (cap == IntPtr.Zero || !Native.SetClickThrough(cap, true))
             {
-                AppLog.Error("set_click_through 失敗（開いたときの透過適用）");
+                AppLog.Error(Lang.T("set_click_through 失敗（開いたときの透過適用）", "set_click_through failed (applying click-through on open)"));
                 SetToggle(_passTgl, false);
                 _passthru = false;
                 _cfg.Settings.ChromePassthru = false;

@@ -70,7 +70,7 @@ internal sealed class FrameSurface : IDisposable
         if (old is null && rect is null) { LastBands = 0; LastPaintedPx = 0; return true; }
         if (old == rect && !styleChanged) { LastBands = 0; LastPaintedPx = 0; return true; }
         if (style.Outside != _drawnStyle.Outside)
-            throw new InvalidOperationException("外の色を変える時は Reset で塗り直す");
+            throw new InvalidOperationException(Lang.T("外の色を変える時は Reset で塗り直す", "Repaint with Reset when changing the outer color"));
         if ((old is null) != (rect is null) && style.Inside == style.Outside && _drawnStyle.Inside == _drawnStyle.Outside
             && !IsSmall((old ?? rect)!.Value, Math.Max(style.Thickness, _drawnStyle.Thickness)))
         {

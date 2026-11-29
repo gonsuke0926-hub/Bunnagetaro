@@ -49,7 +49,8 @@ public sealed class LayoutModel : IDisposable
             }
             catch (Exception ex)
             {
-                AppLog.Warning("レイアウトのモデル: GPU（DirectML）が使えないので CPU で動かします（" + ex.GetType().Name + ": " + ex.Message + "）");
+                AppLog.Warning(Lang.T("レイアウトのモデル: GPU（DirectML）が使えないので CPU で動かします（" + ex.GetType().Name + ": " + ex.Message + "）",
+                                      "Layout model: GPU (DirectML) unavailable, falling back to CPU (" + ex.GetType().Name + ": " + ex.Message + ")"));
             }
         }
         using var cso = PpOcrEngine.CpuOptions();

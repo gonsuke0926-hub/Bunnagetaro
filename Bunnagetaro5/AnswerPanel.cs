@@ -52,7 +52,7 @@ public class AnswerPanel : Window
 
         // Tkの overrideredirect 相当: 枠なし・完全透明地・タスクバーに出さない。
         // 大きさ・位置は Win32 物理pxでクライアント矩形へ合わせる（Show前にDIP概算）
-        Title = "解答欄";
+        Title = Lang.T("解答欄", "Answer panel");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         ResizeMode = ResizeMode.NoResize;
@@ -206,7 +206,7 @@ public class AnswerPanel : Window
         var h = RootHwnd;
         if (h == IntPtr.Zero) return;
         if (!Native.SetClickThrough(h, on))
-            AppLog.Error("解答欄の素通し切替に失敗（set_click_through）");
+            AppLog.Error(Lang.T("解答欄の素通し切替に失敗（set_click_through）", "Failed to switch the answer panel click-through (set_click_through)"));
     }
 
     /// <summary>配信・録画に映す設定を反映する</summary>
@@ -214,7 +214,7 @@ public class AnswerPanel : Window
     {
         var h = new WindowInteropHelper(this).Handle;
         if (h != IntPtr.Zero && !Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("解答欄の SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("解答欄の SetWindowDisplayAffinity 失敗", "Answer panel: SetWindowDisplayAffinity failed"));
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -226,7 +226,7 @@ public class AnswerPanel : Window
         Native.NoTransitions(h);
         // 自分の窓は作成時に撮影へ写らない指定を付ける（配信・録画に映す ON なら WDA_NONE）
         if (!Native.ApplyCaptureAffinity(h, _cfg.Settings.AllowCaptureOverlay))
-            AppLog.Error("解答欄の SetWindowDisplayAffinity 失敗");
+            AppLog.Error(Lang.T("解答欄の SetWindowDisplayAffinity 失敗", "Answer panel: SetWindowDisplayAffinity failed"));
 
         // 保存済み透過が ON なら開いた瞬間に素通しを適用（バーと同じ流れ）
         if (_cfg.Settings.ChromePassthru) ApplyPassthru(true);

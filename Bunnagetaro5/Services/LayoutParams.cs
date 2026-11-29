@@ -14,12 +14,12 @@ public sealed record LayoutParams(
     public static readonly LayoutParams Default = new(240, 3, 8, LayoutModel.ScoreThreshold);
 
     /// <summary>キー・範囲・整数か（設定ページと From で同じ物を使う）</summary>
-    public static readonly (string Key, string Name, double Lo, double Hi, bool IsInt, double Def)[] Specs =
+    public static (string Key, string Name, double Lo, double Hi, bool IsInt, double Def)[] Specs => new (string, string, double, double, bool, double)[]   // 名前は言語で変わるので毎回作る
     {
-        ("layout_score_thresh", "区画判定のしきい値", 0.1, 0.95, false, Default.ScoreThresh),
-        ("layout_batch_chars", "1回に頼む文字数", 0, 2000, true, Default.BatchChars),
-        ("layout_label_words", "1つずつ頼む短いラベルの語数", 0, 10, true, Default.LabelWords),
-        ("layout_label_chars", "1つずつ頼む短いラベルの文字数（日本語など）", 0, 40, true, Default.LabelChars),
+        ("layout_score_thresh", Lang.T("区画判定のしきい値", "Region detection threshold"), 0.1, 0.95, false, Default.ScoreThresh),
+        ("layout_batch_chars", Lang.T("1回に頼む文字数", "Max characters per request"), 0, 2000, true, Default.BatchChars),
+        ("layout_label_words", Lang.T("1つずつ頼む短いラベルの語数", "Short-label word limit (sent one by one)"), 0, 10, true, Default.LabelWords),
+        ("layout_label_chars", Lang.T("1つずつ頼む短いラベルの文字数（日本語など）", "Short-label character limit (CJK, sent one by one)"), 0, 40, true, Default.LabelChars),
     };
 
     public static LayoutParams From(JsonObject? cfg)

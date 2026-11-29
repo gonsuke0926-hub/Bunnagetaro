@@ -37,7 +37,7 @@ internal static class StartupRegistration
     internal static void Register(string exePath)
     {
         using var k = Registry.CurrentUser.CreateSubKey(KeyPath, true)
-            ?? throw new InvalidOperationException("Run キーを開けない");
+            ?? throw new InvalidOperationException(Lang.T("Run キーを開けない", "could not open the Run key"));
         k.SetValue(ValueName, CommandFor(exePath), RegistryValueKind.String);
     }
 
@@ -56,8 +56,8 @@ internal static class StartupRegistration
         {
             if (IsRegisteredFor(exePath)) return;
             Register(exePath);
-            AppLog.Info("startup: Run を今の場所へ入れ直した: " + exePath);
+            AppLog.Info(Lang.T("startup: Run を今の場所へ入れ直した: ", "startup: re-registered Run with the current location: ") + exePath);
         }
-        catch (Exception ex) { AppLog.Warning("startup: Run の入れ直しに失敗: " + ex.Message); }
+        catch (Exception ex) { AppLog.Warning(Lang.T("startup: Run の入れ直しに失敗: ", "startup: failed to re-register Run: ") + ex.Message); }
     }
 }

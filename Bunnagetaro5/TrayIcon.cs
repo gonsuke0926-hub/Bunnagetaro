@@ -21,14 +21,14 @@ internal sealed class TrayIcon : IDisposable
     private readonly System.Windows.Forms.NotifyIcon _icon;
     private readonly System.Drawing.Icon? _drawIcon;
     private readonly System.Windows.Forms.ContextMenuStrip _menu = new();
-    private readonly System.Windows.Forms.ToolStripMenuItem _show = new("ログの表示");
-    private readonly System.Windows.Forms.ToolStripMenuItem _place = new("解答欄の場所（このプリセット）");
-    private readonly System.Windows.Forms.ToolStripMenuItem _placeIn = new("枠の中");
-    private readonly System.Windows.Forms.ToolStripMenuItem _placeOut = new("枠の外");
-    private readonly System.Windows.Forms.ToolStripMenuItem _quick = new("クイックぶん投げ");
-    private readonly System.Windows.Forms.ToolStripMenuItem _preset = new("プリセット");
+    private readonly System.Windows.Forms.ToolStripMenuItem _show = new(Lang.T("ログの表示", "Show log"));
+    private readonly System.Windows.Forms.ToolStripMenuItem _place = new(Lang.T("解答欄の場所（このプリセット）", "Answer panel position (this preset)"));
+    private readonly System.Windows.Forms.ToolStripMenuItem _placeIn = new(Lang.T("枠の中", "Inside the frame"));
+    private readonly System.Windows.Forms.ToolStripMenuItem _placeOut = new(Lang.T("枠の外", "Outside the frame"));
+    private readonly System.Windows.Forms.ToolStripMenuItem _quick = new(Lang.T("クイックぶん投げ", "Quick throw"));
+    private readonly System.Windows.Forms.ToolStripMenuItem _preset = new(Lang.T("プリセット", "Preset"));
     private readonly System.Windows.Forms.ToolStripSeparator _sep = new();
-    private readonly System.Windows.Forms.ToolStripMenuItem _quit = new("終了");
+    private readonly System.Windows.Forms.ToolStripMenuItem _quit = new(Lang.T("終了", "Quit"));
     private readonly DispatcherTimer _clickTimer;
     private bool _disposed;
 
@@ -135,7 +135,7 @@ internal sealed class TrayIcon : IDisposable
     internal void OnDoubleClick()
     {
         _clickTimer.Stop();
-        _win.Quick.SnipCancel("トレイの二重押し");
+        _win.Quick.SnipCancel(Lang.T("トレイの二重押し", "double-click on the tray icon"));
         ShowWindow();
     }
 
@@ -180,7 +180,7 @@ internal sealed class TrayIcon : IDisposable
         {
             HintCount++;
             _icon.ShowBalloonTip(5000, Pages.AboutWindow.AppTitle,
-                "タスクトレイにしまいました。右クリックで「ログの表示」「終了」が選べます",
+                Lang.T("タスクトレイにしまいました。右クリックで「ログの表示」「終了」が選べます", "Minimized to the tray. Right-click for \"Show log\" and \"Quit\""),
                 System.Windows.Forms.ToolTipIcon.Info);
         }
         catch (Exception ex) { AppLog.Error("tray balloon failed", ex); }

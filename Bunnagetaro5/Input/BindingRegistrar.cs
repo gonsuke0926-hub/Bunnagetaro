@@ -65,10 +65,10 @@ internal sealed class BindingRegistrar
     internal string Which => _which;
 
     private static string BindKind(string which)
-        => which switch { "hot" or "snip" => "キー / ボタン", "kquick" => "キー", _ => "ボタン" };
+        => which switch { "hot" or "snip" => Lang.T("キー / ボタン", "key or button"), "kquick" => Lang.T("キー", "key"), _ => Lang.T("ボタン", "button") };
 
     private string BindTitle(string? which = null)
-        => (which ?? _which) switch { "hot" => "ぶん投げホットキー", "snip" => "範囲ドラッグのキー", "kquick" => "キー起動", _ => "クイックぶん投げ" };
+        => (which ?? _which) switch { "hot" => Lang.T("ぶん投げホットキー", "Throw hotkey"), "snip" => Lang.T("範囲ドラッグのキー", "Select-area key"), "kquick" => Lang.T("キー起動", "Quick-throw key"), _ => Lang.T("クイックぶん投げ", "Quick throw") };
 
     /// <summary>
     /// 巡回（QuickPoll）の「登録」待ち分岐。待っていなければ false（巡回は他の分岐へ進む）。
@@ -83,7 +83,7 @@ internal sealed class BindingRegistrar
         }
         else if ((DateTime.UtcNow - CatchAt).TotalSeconds > BindCatchTimeoutSec)
         {
-            Abort($"{BindTitle()}: 登録する入力が押されないので中止しました");
+            Abort(Lang.T($"{BindTitle()}: 登録する入力が押されないので中止しました", $"{BindTitle()}: cancelled because no input was pressed"));
         }
         return true;
     }
@@ -97,7 +97,7 @@ internal sealed class BindingRegistrar
         {
             if (_which == which)
             {
-                Abort($"{BindTitle()}: 登録をやめました");
+                Abort(Lang.T($"{BindTitle()}: 登録をやめました", $"{BindTitle()}: cancelled"));
                 return;
             }
             Stop();
@@ -111,13 +111,15 @@ internal sealed class BindingRegistrar
         {
             _which = "";
             AppLog.Error("input catch start failed", e);
-            _setStatus($"{BindTitle(which)}: 入力を登録できません（ログ参照）");
+            _setStatus(Lang.T($"{BindTitle(which)}: 入力を登録できません（ログ参照）", $"{BindTitle(which)}: could not set input (see log)"));
             return;
         }
         CatchAt = DateTime.UtcNow;
-        Fields?.SetBindField(which, $"登録する{BindKind(which)}を押してください");
-        _setStatus($"{BindTitle(which)}: 登録する{BindKind(which)}を押してください"
-                   + $"（Escまたはもう一度「登録」で中止、{(int)BindCatchTimeoutSec}秒で自動中止）");
+        string enBoxPrompt = which == "kquick" ? "Press a key…" : "Press key or button…";
+        Fields?.SetBindField(which, Lang.T($"登録する{BindKind(which)}を押してください", enBoxPrompt));
+        _setStatus(Lang.T($"{BindTitle(which)}: 登録する{BindKind(which)}を押してください"                   + $"（Escまたはもう一度「登録」で中止、{(int)BindCatchTimeoutSec}秒で自動中止）",
+                   $"{BindTitle(which)}: press a {BindKind(which)}"
+                   + $" (Esc or \"Set\" again to cancel; auto-cancels in {(int)BindCatchTimeoutSec} s)"));
         // クイックぶん投げOFFでも、掴んだ入力をUIへ返す巡回だけは張っておく
         _host.EnsureQuickPoll();
     }
@@ -152,7 +154,7 @@ internal sealed class BindingRegistrar
         var tok = Binding.Normalize(raw);
         if (tok == "esc")
         {
-            Abort($"{BindTitle()}: 登録をやめました");
+            Abort(Lang.T($"{BindTitle()}: 登録をやめました", $"{BindTitle()}: cancelled"));
             return;
         }
         switch (_which)
@@ -177,28 +179,24 @@ internal sealed class BindingRegistrar
             why = "mouse";
         string msg;
         if (why == "bare")
-            msg = "そのキー単独だと普通の打鍵を握ってしまうので設定できません"
-                + "（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）";
+            msg = Lang.T("そのキー単独だと普通の打鍵を握ってしまうので設定できません（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）", "That key alone would block normal typing, so it can't be set (use F1–F12 alone, or combine with Ctrl/Alt/Shift)");
         else if (why == "win")
-            msg = "Windowsキー付きはOSのショートカットを潰すため設定できません";
+            msg = Lang.T("Windowsキー付きはOSのショートカットを潰すため設定できません", "Combinations with the Windows key can't be set because they override OS shortcuts");
         else if (why == "mouse")
-            msg = "キーで開始するにはキーを押してください（マウスボタンで四角を描く起動は"
-                + "「起動するボタン」の欄で登録できます）";
+            msg = Lang.T("キーで開始するにはキーを押してください（マウスボタンで四角を描く起動は「起動するボタン」の欄で登録できます）", "Press a keyboard key (mouse buttons are chosen under \"Trigger button\")");
         else if (why.Length > 0)
         {
-            msg = "その入力は登録できません（ログ参照）";
+            msg = Lang.T("その入力は登録できません（ログ参照）", "That input can't be set (see log)");
             AppLog.Info($"quick_key bind rejected: '{tok}' reason={why}");
         }
         else if (tok == _host.HotkeyTok)
         {
             // 同じキーを「四角の開始」と「その場でぶん投げる」の両方にはできない
-            msg = "そのキーはぶん投げホットキーに使用中です"
-                + "（ぶん投げホットキーを解除するか、別のキーへ登録してください）";
+            msg = Lang.T("そのキーはぶん投げホットキーに使用中です（ぶん投げホットキーを解除するか、別のキーへ登録してください）", "That key is already used by the throw hotkey (clear the throw hotkey or choose a different key)");
         }
         else if (tok.Length > 0 && tok == _host.SnipHotkeyTok)
         {
-            msg = "そのキーは範囲ドラッグのキーに使用中です"
-                + "（範囲ドラッグのキーを解除するか、別のキーへ登録してください）";
+            msg = Lang.T("そのキーは範囲ドラッグのキーに使用中です（範囲ドラッグのキーを解除するか、別のキーへ登録してください）", "That key is already used by the select-area key (clear the select-area key or choose a different key)");
         }
         else
         {
@@ -208,7 +206,7 @@ internal sealed class BindingRegistrar
         // 却下: 値は変えない。登録のために張ったフックだけ設定どおりへ戻す
         _host.QuickApply();
         Fields?.SetBindNotice("kquick", msg);
-        _setStatus("キー起動: " + msg);
+        _setStatus(Lang.T("キー起動: ", "Quick-throw key: ") + msg);
     }
 
     /// <summary>キー起動の設定をメモリ・ディスク・欄・フックへ反映（""=解除）</summary>
@@ -220,7 +218,7 @@ internal sealed class BindingRegistrar
         Fields?.SetBindNotice("kquick", "");
         _cfg.Save();   // 「登録」は「保存」を待たずディスクへ書く
         _host.QuickApply();
-        _setStatus($"キー起動: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}");
+        _setStatus(Lang.T($"キー起動: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}", $"Quick-throw key: {Binding.Label(tok)} {(tok.Length > 0 ? "set" : "cleared")}"));
     }
 
     /// <summary>「解除」ボタン。登録待ちなら先に下ろしてから消す。Applyを通るのでフックからも即外れる</summary>
@@ -250,26 +248,23 @@ internal sealed class BindingRegistrar
         Stop();
         string msg;
         if (why == "bare")
-            msg = "そのキー単独だと普通の打鍵を握ってしまうので設定できません"
-                + "（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）";
+            msg = Lang.T("そのキー単独だと普通の打鍵を握ってしまうので設定できません（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）", "That key alone would block normal typing, so it can't be set (use F1–F12 alone, or combine with Ctrl/Alt/Shift)");
         else if (why == "win")
-            msg = "Windowsキー付きはOSのショートカットを潰すため設定できません";
+            msg = Lang.T("Windowsキー付きはOSのショートカットを潰すため設定できません", "Combinations with the Windows key can't be set because they override OS shortcuts");
         else if (why.Length > 0)
         {
-            msg = "その入力は登録できません（ログ参照）";
+            msg = Lang.T("その入力は登録できません（ログ参照）", "That input can't be set (see log)");
             AppLog.Info($"hotkey bind rejected: '{tok}' reason={why}");
         }
         else if (tok == _host.QuickKeyTok)
         {
             // 同じキーを「四角の開始」と「その場でぶん投げる」の両方にはできない
             // （押すたびにぶん投げが走る）
-            msg = "そのキーはクイックぶん投げのキー起動に使用中です"
-                + "（キー起動を解除するか、別の入力へ登録してください）";
+            msg = Lang.T("そのキーはクイックぶん投げのキー起動に使用中です（キー起動を解除するか、別の入力へ登録してください）", "That key is already used by the quick-throw key (clear the quick-throw key or choose a different input)");
         }
         else if (tok.Length > 0 && tok == _host.SnipHotkeyTok)
         {
-            msg = "その入力は範囲ドラッグのキーに使用中です"
-                + "（範囲ドラッグのキーを解除するか、別の入力へ登録してください）";
+            msg = Lang.T("その入力は範囲ドラッグのキーに使用中です（範囲ドラッグのキーを解除するか、別の入力へ登録してください）", "That input is already used by the select-area key (clear the select-area key or choose a different input)");
         }
         else if (tok is "mbutton" or "xbutton1" or "xbutton2")
         {
@@ -280,8 +275,7 @@ internal sealed class BindingRegistrar
             string qb = _cfg.Settings.QuickButton;
             if (qb is not ("off" or "wheel" or "back" or "forward" or "both")) qb = "wheel";
             if (en && (qb == need || (qb == "both" && need != "wheel")))
-                msg = "そのボタンはクイックぶん投げの起動に使用中です"
-                    + "（クイックぶん投げをOFFにするか、別の入力へ登録してください）";
+                msg = Lang.T("そのボタンはクイックぶん投げの起動に使用中です（クイックぶん投げをOFFにするか、別の入力へ登録してください）", "That button is already used to start quick throw (turn quick throw OFF or choose a different input)");
             else
             {
                 HotkeySet(tok);
@@ -296,7 +290,7 @@ internal sealed class BindingRegistrar
         // 却下: 値は変えない。登録のために張ったフックだけ設定どおりへ戻す
         _host.QuickApply();
         Fields?.SetBindNotice("hot", msg);
-        _setStatus("ぶん投げホットキー: " + msg);
+        _setStatus(Lang.T("ぶん投げホットキー: ", "Throw hotkey: ") + msg);
     }
 
     /// <summary>ぶん投げホットキーの設定をメモリ・ディスク・欄・発火待ちへ反映（""=解除）</summary>
@@ -308,7 +302,7 @@ internal sealed class BindingRegistrar
         Fields?.SetBindNotice("hot", "");
         _cfg.Save();
         _host.QuickApply();
-        _setStatus($"ぶん投げホットキー: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}");
+        _setStatus(Lang.T($"ぶん投げホットキー: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}", $"Throw hotkey: {Binding.Label(tok)} {(tok.Length > 0 ? "set" : "cleared")}"));
     }
 
     /// <summary>範囲ドラッグのキーの欄へ拾った入力を割り当てる（ぶん投げホットキーと同じ検証で、
@@ -319,24 +313,21 @@ internal sealed class BindingRegistrar
         Stop();
         string msg;
         if (why == "bare")
-            msg = "そのキー単独だと普通の打鍵を握ってしまうので設定できません"
-                + "（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）";
+            msg = Lang.T("そのキー単独だと普通の打鍵を握ってしまうので設定できません（F1〜F12などの単独か、Ctrl/Alt/Shiftと組み合わせてください）", "That key alone would block normal typing, so it can't be set (use F1–F12 alone, or combine with Ctrl/Alt/Shift)");
         else if (why == "win")
-            msg = "Windowsキー付きはOSのショートカットを潰すため設定できません";
+            msg = Lang.T("Windowsキー付きはOSのショートカットを潰すため設定できません", "Combinations with the Windows key can't be set because they override OS shortcuts");
         else if (why.Length > 0)
         {
-            msg = "その入力は登録できません（ログ参照）";
+            msg = Lang.T("その入力は登録できません（ログ参照）", "That input can't be set (see log)");
             AppLog.Info($"snip_hotkey bind rejected: '{tok}' reason={why}");
         }
         else if (tok == _host.HotkeyTok)
         {
-            msg = "その入力はぶん投げホットキーに使用中です"
-                + "（ぶん投げホットキーを解除するか、別の入力へ登録してください）";
+            msg = Lang.T("その入力はぶん投げホットキーに使用中です（ぶん投げホットキーを解除するか、別の入力へ登録してください）", "That input is already used by the throw hotkey (clear the throw hotkey or choose a different input)");
         }
         else if (tok == _host.QuickKeyTok)
         {
-            msg = "そのキーはクイックぶん投げのキー起動に使用中です"
-                + "（キー起動を解除するか、別の入力へ登録してください）";
+            msg = Lang.T("そのキーはクイックぶん投げのキー起動に使用中です（キー起動を解除するか、別の入力へ登録してください）", "That key is already used by the quick-throw key (clear the quick-throw key or choose a different input)");
         }
         else if (tok is "mbutton" or "xbutton1" or "xbutton2")
         {
@@ -346,8 +337,7 @@ internal sealed class BindingRegistrar
             string qb = _cfg.Settings.QuickButton;
             if (qb is not ("off" or "wheel" or "back" or "forward" or "both")) qb = "wheel";
             if (en && (qb == need || (qb == "both" && need != "wheel")))
-                msg = "そのボタンはクイックぶん投げの起動に使用中です"
-                    + "（クイックぶん投げをOFFにするか、別の入力へ登録してください）";
+                msg = Lang.T("そのボタンはクイックぶん投げの起動に使用中です（クイックぶん投げをOFFにするか、別の入力へ登録してください）", "That button is already used to start quick throw (turn quick throw OFF or choose a different input)");
             else
             {
                 SnipSet(tok);
@@ -362,7 +352,7 @@ internal sealed class BindingRegistrar
         // 却下: 値は変えない。登録のために張ったフックだけ設定どおりへ戻す
         _host.QuickApply();
         Fields?.SetBindNotice("snip", msg);
-        _setStatus("範囲ドラッグのキー: " + msg);
+        _setStatus(Lang.T("範囲ドラッグのキー: ", "Select-area key: ") + msg);
     }
 
     /// <summary>範囲ドラッグのキーの設定をメモリ・ディスク・欄・発火待ちへ反映（""=解除）</summary>
@@ -374,7 +364,7 @@ internal sealed class BindingRegistrar
         Fields?.SetBindNotice("snip", "");
         _cfg.Save();
         _host.QuickApply();
-        _setStatus($"範囲ドラッグのキー: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}");
+        _setStatus(Lang.T($"範囲ドラッグのキー: {Binding.Label(tok)} {(tok.Length > 0 ? "設定しました" : "解除しました")}", $"Select-area key: {Binding.Label(tok)} {(tok.Length > 0 ? "set" : "cleared")}"));
     }
 
     /// <summary>発火: いま開いているキャプチャ窓をその場でぶん投げる。窓が開いていなければ
@@ -385,7 +375,7 @@ internal sealed class BindingRegistrar
             return;   // 長押しドラッグ起動の最中（離したときにぶん投げられる）なので無視
         if (!_host.CaptureAlive())
         {
-            _setStatus($"ぶん投げホットキー({Binding.Label(tok)}): キャプチャ窓が開いていません");
+            _setStatus(Lang.T($"ぶん投げホットキー({Binding.Label(tok)}): キャプチャ窓が開いていません", $"Throw hotkey ({Binding.Label(tok)}): the capture window is not open"));
             return;
         }
         _host.ThrowManual();

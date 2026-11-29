@@ -112,11 +112,11 @@ public partial class AnswerView
 
     private void BuildLayoutItemMenu(AnswerView parent)
     {
-        var miSel = new MenuItem { Header = "選択部分をコピー (Ctrl+C)" };
+        var miSel = new MenuItem { Header = Lang.T("選択部分をコピー (Ctrl+C)", "Copy selection (Ctrl+C)") };
         miSel.Click += (_, _) => CopyAnswer(SelectedCopy());
-        var miOne = new MenuItem { Header = "このまとまりをコピー" };
+        var miOne = new MenuItem { Header = Lang.T("このまとまりをコピー", "Copy this block") };
         miOne.Click += (_, _) => CopyAnswer(FullCopy());
-        var miAll = new MenuItem { Header = "答えをすべてコピー" };
+        var miAll = new MenuItem { Header = Lang.T("答えをすべてコピー", "Copy full answer") };
         miAll.Click += (_, _) => parent.CopyAnswer(parent.FullCopy());
         var menu = new ContextMenu();
         menu.Items.Add(miSel);

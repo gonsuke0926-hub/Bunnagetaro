@@ -149,6 +149,8 @@ public sealed class AppSettings : INotifyPropertyChanged
     public bool StartWithWindows { get => B("start_with_windows", false); set => W("start_with_windows", value); }
     /// <summary>「タスクトレイにしまいました」の吹き出しを出し終えたか（最初の1回だけ出す。既定 false）</summary>
     public bool TrayHintShown { get => B("tray_hint_shown", false); set => W("tray_hint_shown", value); }
+    /// <summary>画面・ログの言語（auto / ja / en）。再起動で効く</summary>
+    public string UiLanguage { get => S("ui_language", Lang.Auto); set => W("ui_language", value); }
     /// <summary>LaTeX のコピーの形: plain / dollar / paren。不正な値は plain</summary>
     public string LatexCopy
     {

@@ -31,7 +31,7 @@ public partial class SettingsPage
         _presetRejected = false;
         CommitAllVisible();
         if (!_presetRejected) return null;
-        return _lastNote.Length > 0 ? _lastNote : "欄を直してください";
+        return _lastNote.Length > 0 ? _lastNote : Lang.T("欄を直してください", "Please fix the field");
     }
 
     /// <summary>バー側で cfg が変わった。作業一覧も欄も cfg から塗り直す（_prompt_reload_from_cfg 相当）</summary>
@@ -83,8 +83,7 @@ public partial class SettingsPage
             // プリセットはいつも自分の設定を持つ（足りないキーは今の値で埋める）
             FillGen(ConfigStore.PresetSettingsFrom(_cfg.Root, have ? item["settings"] : null));
 
-            _resetBtn.IsEnabled = ConfigStore.DefaultPresets()
-                .OfType<JsonObject>().Any(p => S(p["name"]) == name);
+            _resetBtn.IsEnabled = ConfigStore.DefaultPresetIndexOf(name) >= 0;
             _resetBtn.Opacity = _resetBtn.IsEnabled ? 1.0 : 0.45;
         }
         finally { _filling = false; }
@@ -334,15 +333,15 @@ public partial class SettingsPage
             string name = CollapseWs(S(p["name"]));
             if (name.Length > 40) name = name[..40].TrimEnd();
             string text = S(p["text"]).Trim();
-            if (name == "") { Note("名前が空です。名前の欄を直してください"); return false; }
-            if (text == "") { Note("「" + name + "」の指示が空です。空の指示ではぶん投げられません"); return false; }
-            if (!used.Add(name)) { Note("名前が重複しています（" + name + "）"); return false; }
+            if (name == "") { Note(Lang.T("名前が空です。名前の欄を直してください", "The name is empty. Please fix the name")); return false; }
+            if (text == "") { Note(Lang.T("「" + name + "」の指示が空です。空の指示ではぶん投げられません", "\"" + name + "\" has no instructions. A preset needs instructions to run")); return false; }
+            if (!used.Add(name)) { Note(Lang.T("名前が重複しています（" + name + "）", "Duplicate name (" + name + ")")); return false; }
             // プリセットはいつも自分の設定を持つ（use_global は前の版との行き来のため false で書く）
             var it = new JsonObject { ["name"] = name, ["text"] = text, ["use_global"] = false, ["model"] = ConfigStore.PresetModel(p) };
             it["settings"] = ConfigStore.PresetSettingsFrom(_cfg.Root, p["settings"]);
             items.Add(it);
         }
-        if (items.Count == 0) { Note("プリセットが1件もありません"); return false; }
+        if (items.Count == 0) { Note(Lang.T("プリセットが1件もありません", "There are no presets")); return false; }
         Note("");
 
         // 作業一覧も整えた形へ揃える（同じ物を共有せず、写しを持つ）
@@ -376,7 +375,7 @@ public partial class SettingsPage
     {
         if (!TryCurPreset(out var cur)) return;
         StoreCur();
-        string base0 = S(cur["name"]) + " のコピー";
+        string base0 = S(cur["name"]) + Lang.T(" のコピー", " copy");
         string nm = base0;
         int n = 2;
         while (_pitems.Any(p => S(p["name"]) == nm)) nm = base0 + n.ToString(CultureInfo.InvariantCulture);
@@ -386,7 +385,7 @@ public partial class SettingsPage
         _pcur = _pitems.Count - 1;
         WritePresets();
         ShowPrompt();
-        Note("「" + nm + "」を増やしました。名前と指示を直して使ってください");
+        Note(Lang.T("「" + nm + "」を増やしました。名前と指示を直して使ってください", "Added \"" + nm + "\". Edit its name and instructions to use it"));
         _presetCb.Focus();
         if (_presetCb.Template?.FindName("PART_EditableTextBox", _presetCb) is TextBox tb)
             tb.SelectAll();
@@ -396,7 +395,7 @@ public partial class SettingsPage
     {
         if (ConfirmOverride is not null) return ConfirmOverride(message);
         if (Window.GetWindow(this) is Window w)
-            return MessageBox.Show(w, message, "プリセットを消す", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            return MessageBox.Show(w, message, Lang.T("プリセットを消す", "Delete preset"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
         return true;
     }
 
@@ -404,14 +403,14 @@ public partial class SettingsPage
     {
         if (!TryCurPreset(out var cur)) return;
         StoreCur();
-        if (_pitems.Count <= 1) { Note("最後の1件は消せません"); return; }
+        if (_pitems.Count <= 1) { Note(Lang.T("最後の1件は消せません", "The last preset can't be deleted")); return; }
         string gone = S(cur["name"]);
-        if (!Confirm("「" + gone + "」を消しますか？（消したプリセットは元に戻せません）")) { ShowPrompt(); return; }
+        if (!Confirm(Lang.T("「" + gone + "」を消しますか？（消したプリセットは元に戻せません）", "Delete \"" + gone + "\"? (This can't be undone)"))) { ShowPrompt(); return; }
         _pitems.RemoveAt(_pcur);
         if (_pcur >= _pitems.Count) _pcur = _pitems.Count - 1;
         WritePresets();
         ShowPrompt();
-        Note("「" + gone + "」を消しました");
+        Note(Lang.T("「" + gone + "」を消しました", "Deleted \"" + gone + "\""));
     }
 
     private void ResetText_Click()
@@ -419,12 +418,12 @@ public partial class SettingsPage
         if (!TryCurPreset(out var cur)) return;
         StoreCur();
         string name = S(cur["name"]);
-        var def = ConfigStore.DefaultPresets().OfType<JsonObject>().FirstOrDefault(p => S(p["name"]) == name);
+        var def = ConfigStore.DefaultPresetFor(name);
         if (def is null) return;
         cur["text"] = def["text"]?.DeepClone();
         WritePresets();
         ShowPrompt();
-        Note("「" + name + "」の指示を既定に戻しました");
+        Note(Lang.T("「" + name + "」の指示を既定に戻しました", "Reset the instructions of \"" + name + "\""));
     }
 
 }

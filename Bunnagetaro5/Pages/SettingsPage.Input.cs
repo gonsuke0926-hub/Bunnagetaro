@@ -24,14 +24,14 @@ public partial class SettingsPage
     private void BuildQuickSection()
     {
         var host = Pane(CatInput);
-        host.Children.Add(Section("クイックぶん投げ", first: true));
+        host.Children.Add(Section(Lang.T("クイックぶん投げ", "Quick throw"), first: true));
 
         _quickOnChk = MakeSwitch("QuickOnChk", _cfg.Settings.QuickEnabled);
         _quickOnChk.Checked += (_, _) => { _cfg.Settings.QuickEnabled = true; NotifyInputChanged(); SaveSoon(); };
         _quickOnChk.Unchecked += (_, _) => { _cfg.Settings.QuickEnabled = false; NotifyInputChanged(); SaveSoon(); };
         var quickOnRow = new SettingRow(
-            "クイックぶん投げを使う",
-            "長押しドラッグで範囲指定して即ぶん投げ（選んだボタンは他アプリに届きません）",
+            Lang.T("クイックぶん投げを使う", "Use quick throw"),
+            Lang.T("長押しドラッグで範囲指定して即ぶん投げ（選んだボタンは他アプリに届きません）", "Hold and drag to select an area and throw it right away (the chosen button won't reach other apps)"),
             _quickOnChk);
 
         _quickBtnCb = new ComboBox { Width = 210, Name = "QuickBtnCombo" };
@@ -48,26 +48,26 @@ public partial class SettingsPage
             NotifyInputChanged();   // 割り当て直すボタンはこの場でフックへ載せ替える
             SaveSoon();
         };
-        var quickBtnRow = new SettingRow("起動するボタン", "", _quickBtnCb);
+        var quickBtnRow = new SettingRow(Lang.T("起動するボタン", "Trigger button"), "", _quickBtnCb);
 
-        _quickKeyBox = new TextBox { Width = 150, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.QuickKey), Name = "QuickKeyBox" };
-        var kqReg = new Button { Content = "登録", Margin = new Thickness(6, 0, 0, 0), Name = "QuickKeyReg" };
+        _quickKeyBox = new TextBox { Width = 165, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.QuickKey), Name = "QuickKeyBox" };
+        var kqReg = new Button { Content = Lang.T("登録", "Set"), Margin = new Thickness(6, 0, 0, 0), Name = "QuickKeyReg" };
         kqReg.Click += (_, _) => RegRequest?.Invoke("kquick");
-        var kqDel = new Button { Content = "解除", Margin = new Thickness(6, 0, 0, 0), Name = "QuickKeyDel" };
+        var kqDel = new Button { Content = Lang.T("解除", "Clear"), Margin = new Thickness(6, 0, 0, 0), Name = "QuickKeyDel" };
         kqDel.Click += (_, _) => ClearRequest?.Invoke("kquick");   // 本体側で消す（Applyでフックも即外れる）
         var kqPanel = new StackPanel { Orientation = Orientation.Horizontal };
         kqPanel.Children.Add(_quickKeyBox);
         kqPanel.Children.Add(kqReg);
         kqPanel.Children.Add(kqDel);
-        var kqRow = new SettingRow("キーで開始", "キー長押しドラッグで範囲指定", kqPanel);
+        var kqRow = new SettingRow(Lang.T("キーで開始", "Quick-throw key"), Lang.T("キー長押しドラッグで範囲指定", "Hold the key and drag to select an area"), kqPanel);
         _quickKeyNotice = MakeBindNotice("QuickKeyNotice");
         kqRow.SetBottom(_quickKeyNotice);
 
         _quickNums.Clear();
         // 最小幅・最小高さもQuickApplyで読み直す値なので、変わった場で本体へ知らせる
-        var qW = AddNum(null, "四角の最小幅（px）", "quick_min_w", 30, 4000, true, 30,
+        var qW = AddNum(null, Lang.T("四角の最小幅（px）", "Minimum width (px)"), "quick_min_w", 30, 4000, true, 30,
             () => _cfg.Root, () => NotifyInputChanged(), "QuickWBox");
-        var qH = AddNum(null, "四角の最小高さ（px）", "quick_min_h", 30, 4000, true, 30,
+        var qH = AddNum(null, Lang.T("四角の最小高さ（px）", "Minimum height (px)"), "quick_min_h", 30, 4000, true, 30,
             () => _cfg.Root, () => NotifyInputChanged(), "QuickHBox");
         _quickNums.Add(qW);
         _quickNums.Add(qH);
@@ -83,9 +83,9 @@ public partial class SettingsPage
 
         var qNotes = new StackPanel();
         qNotes.Children.Add(DangerNote(
-            "ONのあいだ、起動に使う入力は他のアプリには渡りません（ホイールクリックの自動スクロール、戻る/進む、そのキーの通常の動作が使えなくなります）"));
+            Lang.T("ONのあいだ、起動に使う入力は他のアプリには渡りません（ホイールクリックの自動スクロール、戻る/進む、そのキーの通常の動作が使えなくなります）", "While on, the trigger input doesn't reach other apps (wheel-click autoscroll, Back/Forward and the key's normal action stop working)")));
         qNotes.Children.Add(Subtle(
-            "四角が最小幅・最小高さ未満のまま離すと実行せず、窓は元の位置・サイズへ戻ります（既定30x30）\n窓が未開でも使えます"));
+            Lang.T("四角が最小幅・最小高さ未満のまま離すと実行せず、窓は元の位置・サイズへ戻ります（既定30x30）\n窓が未開でも使えます", "Releasing with a rectangle smaller than the minimum cancels, and the window returns to its position and size (default 30x30)\nWorks even when the window isn't open")));
         host.Children.Add(MakeExpertWrap(qNotes));
     }
 
@@ -94,36 +94,36 @@ public partial class SettingsPage
     private void BuildHotkeySection()
     {
         var host = Pane(CatInput);
-        host.Children.Add(Section("ホットキー"));
+        host.Children.Add(Section(Lang.T("ホットキー", "Hotkeys")));
 
-        _hotkeyBox = new TextBox { Width = 150, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.Hotkey), Name = "HotkeyBox" };
-        var hkReg = new Button { Content = "登録", Margin = new Thickness(6, 0, 0, 0), Name = "HotkeyReg" };
+        _hotkeyBox = new TextBox { Width = 165, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.Hotkey), Name = "HotkeyBox" };
+        var hkReg = new Button { Content = Lang.T("登録", "Set"), Margin = new Thickness(6, 0, 0, 0), Name = "HotkeyReg" };
         hkReg.Click += (_, _) => RegRequest?.Invoke("hot");
-        var hkDel = new Button { Content = "解除", Margin = new Thickness(6, 0, 0, 0), Name = "HotkeyDel" };
+        var hkDel = new Button { Content = Lang.T("解除", "Clear"), Margin = new Thickness(6, 0, 0, 0), Name = "HotkeyDel" };
         hkDel.Click += (_, _) => ClearRequest?.Invoke("hot");   // 本体側で消す（Applyで発火待ちも即外れる）
         var hkPanel = new StackPanel { Orientation = Orientation.Horizontal };
         hkPanel.Children.Add(_hotkeyBox);
         hkPanel.Children.Add(hkReg);
         hkPanel.Children.Add(hkDel);
-        var hkRow = new SettingRow("ぶん投げホットキー", "開いている枠をその場でぶん投げ", hkPanel);
+        var hkRow = new SettingRow(Lang.T("ぶん投げホットキー", "Throw hotkey"), Lang.T("開いている枠をその場でぶん投げ", "Throws the open frame right away"), hkPanel);
         _hotkeyNotice = MakeBindNotice("HotkeyNotice");
         hkRow.SetBottom(_hotkeyNotice);
         // 範囲ドラッグのキー（ぶん投げホットキーのすぐ下。同じ「登録」「解除」・同じ表示）
-        _snipKeyBox = new TextBox { Width = 150, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.SnipHotkey), Name = "SnipKeyBox" };
-        var skReg = new Button { Content = "登録", Margin = new Thickness(6, 0, 0, 0), Name = "SnipKeyReg" };
+        _snipKeyBox = new TextBox { Width = 165, IsReadOnly = true, Text = Binding.Label(_cfg.Settings.SnipHotkey), Name = "SnipKeyBox" };
+        var skReg = new Button { Content = Lang.T("登録", "Set"), Margin = new Thickness(6, 0, 0, 0), Name = "SnipKeyReg" };
         skReg.Click += (_, _) => RegRequest?.Invoke("snip");
-        var skDel = new Button { Content = "解除", Margin = new Thickness(6, 0, 0, 0), Name = "SnipKeyDel" };
+        var skDel = new Button { Content = Lang.T("解除", "Clear"), Margin = new Thickness(6, 0, 0, 0), Name = "SnipKeyDel" };
         skDel.Click += (_, _) => ClearRequest?.Invoke("snip");
         var skPanel = new StackPanel { Orientation = Orientation.Horizontal };
         skPanel.Children.Add(_snipKeyBox);
         skPanel.Children.Add(skReg);
         skPanel.Children.Add(skDel);
-        var skRow = new SettingRow("範囲ドラッグのキー", "押すと画面が少し暗くなり、ドラッグで選んだ範囲をぶん投げ", skPanel);
+        var skRow = new SettingRow(Lang.T("範囲ドラッグのキー", "Select-area key"), Lang.T("押すと画面が少し暗くなり、ドラッグで選んだ範囲をぶん投げ", "Press to dim the screen, then drag to select an area and throw it"), skPanel);
         _snipKeyNotice = MakeBindNotice("SnipKeyNotice");
         skRow.SetBottom(_snipKeyNotice);
         host.Children.Add(MakeGroupCard(hkRow, skRow));
         host.Children.Add(Subtle(
-            "設定したキー・ボタンはこのアプリが使うので、他のアプリには渡りません\nよく打つキーを単独で当てると打鍵を取ってしまいます"));
+            Lang.T("設定したキー・ボタンはこのアプリが使うので、他のアプリには渡りません\nよく打つキーを単独で当てると打鍵を取ってしまいます", "Assigned keys and buttons are captured by this app and won't reach other apps\nAssigning a regular key by itself will block normal typing")));
     }
 
     // ================= 入力の「登録」 =================

@@ -4,9 +4,10 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Bunnagetaro5"
+        xmlns:svc="clr-namespace:Bunnagetaro5.Services"
         xmlns:views="clr-namespace:Bunnagetaro5.Views"
         mc:Ignorable="d"
-        Title="スクショはローカルAIにぶん投げろ！" Height="660" Width="940"
+        Title="{x:Static svc:UiText.MainTitle}" Height="660" Width="940"
         MinHeight="480" MinWidth="640"
         Background="{StaticResource Bg}">
     <!-- メイン窓: 上の段 ＋ ページ表示域（タブは使わない） ＋ ☰メニュー -->
@@ -17,27 +18,28 @@
                     <!-- キャプチャ窓を開く（開いているときは前に出すだけ） -->
                     <Button x:Name="CaptureButton" DockPanel.Dock="Left"
                             Style="{StaticResource PrimaryButton}"
-                            Content="キャプチャ窓を開く"
+                            Content="{x:Static svc:UiText.OpenCapture}"
                             Click="CaptureButton_Click"/>
                     <!-- 画面を少し暗くして四角で選び、そのままぶん投げる -->
                     <Button x:Name="SnipButton" DockPanel.Dock="Left"
                             Margin="8,0,0,0"
-                            Content="範囲ドラッグ"
+                            Content="{x:Static svc:UiText.SnipDrag}"
                             Click="SnipButton_Click"/>
                     <CheckBox x:Name="TopmostCheck" DockPanel.Dock="Left"
                             Style="{StaticResource ToggleSwitch}"
                             Margin="14,0,0,0" VerticalAlignment="Center"
                             FontFamily="{StaticResource UiFont}" FontSize="14"
                             Foreground="{StaticResource Text}"
-                            Content="前面固定"/>
+                            Content="{x:Static svc:UiText.KeepOnTop}"/>
                     <!-- ☰（右端）: メニューを開閉する -->
                     <Button x:Name="MenuButton" DockPanel.Dock="Right"
                             Margin="8,0,0,0" Padding="8,4" Content="☰" FontSize="16"
                             Click="MenuButton_Click"/>
                     <TextBlock x:Name="StatusText" DockPanel.Dock="Right"
                             Style="{StaticResource SubtleText}"
-                            VerticalAlignment="Center" Margin="0,0,8,0"
-                            Text="待機中"/>
+                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                            VerticalAlignment="Center" Margin="12,0,8,0"
+                            Text="{x:Static svc:UiText.Idle}"/>
                 </DockPanel>
             </Border>
             <!-- ログ／設定／バーの使い方を切り替える域 -->

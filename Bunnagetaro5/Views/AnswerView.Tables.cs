@@ -28,7 +28,7 @@ public partial class AnswerView
             // 変換は OTSL → HTML → 画面の表 の順。HTML の表の変換が OFF なら HTML の文字で止める
             string h;
             try { h = TableText.OtslToHtmlText(_model); }
-            catch (Exception ex) { AppLog.Error("OTSL を HTML の文字にできなかった", ex); return; }
+            catch (Exception ex) { AppLog.Error(Lang.T("OTSL を HTML の文字にできなかった", "Could not convert OTSL to HTML text"), ex); return; }
             if (h == _model) return;
             bool atBottom = AtBottom();
             double keepOff = _body.VerticalOffset;
@@ -41,8 +41,8 @@ public partial class AnswerView
         bool otsl = _convertOtslTable && !otslAsHtmlText;   // OTSL を HTML の文字で見せる時は OTSL を表にしない
         if (!TableText.MayContainTable(_model, otsl, _convertHtmlTable, _convertMarkdown)) return;
         List<AnswerPart> parts;
-        try { parts = TableText.Parse(_model, m => AppLog.Info("表: " + m), otsl, _convertHtmlTable, _convertMarkdown); }
-        catch (Exception ex) { AppLog.Error("表の読み取り失敗", ex); return; }
+        try { parts = TableText.Parse(_model, m => AppLog.Info(Lang.T("表: ", "table: ") + m), otsl, _convertHtmlTable, _convertMarkdown); }
+        catch (Exception ex) { AppLog.Error(Lang.T("表の読み取り失敗", "Failed to read the table"), ex); return; }
         if (!TableText.HasTable(parts)) return;
         bool wasBottom = AtBottom();
         double keep = _body.VerticalOffset;
@@ -58,7 +58,7 @@ public partial class AnswerView
         }
         catch (Exception ex)
         {
-            AppLog.Error("表の組み替え失敗（文字のまま出します）", ex);
+            AppLog.Error(Lang.T("表の組み替え失敗（文字のまま出します）", "Failed to rebuild the table (showing as text)"), ex);
             ReplaceDoc(_model);
             return;
         }

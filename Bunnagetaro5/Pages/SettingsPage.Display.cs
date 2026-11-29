@@ -24,14 +24,14 @@ public partial class SettingsPage
     private void BuildAnswerSection()
     {
         var host = Pane(CatDisplay);
-        host.Children.Add(Section("答えの表示", first: true));
+        host.Children.Add(Section(Lang.T("答えの表示", "Answer display"), first: true));
 
         // 背景色・文字色（四角を押すと色パレット、欄へ #rrggbb も直接書ける）
-        _bgRow = new SettingRow("背景色", "", MakeColorRow("overlay_bg", out _bgSwatch, out _bgBox));
-        _fgRow = new SettingRow("文字色", "", MakeColorRow("overlay_fg", out _fgSwatch, out _fgBox));
+        _bgRow = new SettingRow(Lang.T("背景色", "Background color"), "", MakeColorRow("overlay_bg", out _bgSwatch, out _bgBox));
+        _fgRow = new SettingRow(Lang.T("文字色", "Text color"), "", MakeColorRow("overlay_fg", out _fgSwatch, out _fgBox));
         // 外窓（枠の外に出す解答欄）の色は枠の中と別
-        _stripBgRow = new SettingRow("背景色", "", MakeColorRow("strip_bg", out _stripBgSwatch, out _stripBgBox));
-        _stripFgRow = new SettingRow("文字色", "", MakeColorRow("strip_fg", out _stripFgSwatch, out _stripFgBox));
+        _stripBgRow = new SettingRow(Lang.T("背景色", "Background color"), "", MakeColorRow("strip_bg", out _stripBgSwatch, out _stripBgBox));
+        _stripFgRow = new SettingRow(Lang.T("文字色", "Text color"), "", MakeColorRow("strip_fg", out _stripFgSwatch, out _stripFgBox));
         _stripAlphaLbl = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), MinWidth = 32 };
         _stripAlphaSlider = new Slider
         {
@@ -53,7 +53,7 @@ public partial class SettingsPage
         var stripAlphaCtl = new StackPanel { Orientation = Orientation.Horizontal };
         stripAlphaCtl.Children.Add(_stripAlphaSlider);
         stripAlphaCtl.Children.Add(_stripAlphaLbl);
-        var stripAlphaRow = new SettingRow("背景の不透明度", "既定 1.00（透けない）", stripAlphaCtl);
+        var stripAlphaRow = new SettingRow(Lang.T("背景の不透明度", "Background opacity"), Lang.T("既定 1.00（透けない）", "Default 1.00 (opaque)"), stripAlphaCtl);
 
         // 背景の不透明度
         _alphaLbl = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), MinWidth = 32 };
@@ -72,21 +72,21 @@ public partial class SettingsPage
         var alphaCtl = new StackPanel { Orientation = Orientation.Horizontal };
         alphaCtl.Children.Add(_alphaSlider);
         alphaCtl.Children.Add(_alphaLbl);
-        var alphaRow = new SettingRow("背景の不透明度", "文字にもかかります", alphaCtl);
+        var alphaRow = new SettingRow(Lang.T("背景の不透明度", "Background opacity"), Lang.T("文字にもかかります", "Also applies to text"), alphaCtl);
 
         // フォント
         _fontCb = new ComboBox { IsEditable = true, Width = 220, Name = "FontCombo" };
         var fams = FontFamilies();
-        _fontCb.Items.Add("既定");
+        _fontCb.Items.Add(Lang.T("既定", "Default"));
         foreach (var f in fams) _fontCb.Items.Add(f);
         var famNow = _cfg.Settings.OverlayFontFamily;
-        _fontCb.Text = famNow.Length == 0 ? "既定" : famNow;
+        _fontCb.Text = famNow.Length == 0 ? Lang.T("既定", "Default") : famNow;
         _fontCb.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { CommitFont(); e.Handled = true; }
         };
         BindCommitOnFocusLoss(_fontCb, CommitFont);
-        _fontRow = new SettingRow("フォント", "空・既定ならシステム既定", _fontCb);
+        _fontRow = new SettingRow(Lang.T("フォント", "Font"), Lang.T("空・既定ならシステム既定", "Empty or Default uses the system font"), _fontCb);
 
         // 文字の大きさ
         _sizeBox = new TextBox
@@ -101,7 +101,7 @@ public partial class SettingsPage
             if (e.Key == Key.Enter) { CommitSize(); e.Handled = true; }
         };
         BindCommitOnFocusLoss(_sizeBox, CommitSize);
-        _sizeRow = new SettingRow("文字の大きさ", "8〜72", _sizeBox);
+        _sizeRow = new SettingRow(Lang.T("文字の大きさ", "Text size"), Lang.T("8〜72", "8–72"), _sizeBox);
 
         // 見本（それぞれのカードのすぐ下に対応づけて置く）
         (_previewBg, _previewText) = MakePreviewBox();
@@ -123,7 +123,7 @@ public partial class SettingsPage
         var paraCtl = new StackPanel { Orientation = Orientation.Horizontal };
         paraCtl.Children.Add(_paraSpacingSlider);
         paraCtl.Children.Add(_paraSpacingLbl);
-        var paraRow = new SettingRow("まとまりの間", "段落間の空き（文字サイズの倍率）", paraCtl);
+        var paraRow = new SettingRow(Lang.T("まとまりの間", "Paragraph spacing"), Lang.T("段落間の空き（文字サイズの倍率）", "Space between paragraphs (× text size)"), paraCtl);
 
         // 行間
         _lineSpacingLbl = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), MinWidth = 32 };
@@ -137,7 +137,7 @@ public partial class SettingsPage
         };
         _lineSpacingResetBtn = new Button
         {
-            Content = "標準に戻す",
+            Content = Lang.T("標準に戻す", "Reset"),
             Margin = new Thickness(8, 0, 0, 0),
             Padding = new Thickness(8, 2, 8, 2),
             VerticalAlignment = VerticalAlignment.Center,
@@ -150,7 +150,7 @@ public partial class SettingsPage
         lineCtl.Children.Add(_lineSpacingSlider);
         lineCtl.Children.Add(_lineSpacingLbl);
         lineCtl.Children.Add(_lineSpacingResetBtn);
-        var lineRow = new SettingRow("行間", "行の高さの倍率（1.0〜2.0）", lineCtl);
+        var lineRow = new SettingRow(Lang.T("行間", "Line spacing"), Lang.T("行の高さの倍率（1.0〜2.0）", "Line height multiplier (1.0–2.0)"), lineCtl);
 
         // LaTeX のコピーの形（セグメント選択）
         string copyNow = _cfg.Settings.LatexCopy;
@@ -160,15 +160,15 @@ public partial class SettingsPage
             rb.Checked += (_, _) => CommitLatexCopy(key);
             return rb;
         }
-        var copyRow = new SettingRow("LaTeX のコピーの形",
-            "式コピー時の囲み方（文章と混ざる時は $ を付けます）",
-            MakeSegGroup(CopyRadio("中身だけ", "plain"), CopyRadio("$ で囲む", "dollar"), CopyRadio("\\( \\) で囲む", "paren")));
+        var copyRow = new SettingRow(Lang.T("LaTeX のコピーの形", "LaTeX copy format"),
+            Lang.T("式コピー時の囲み方（文章と混ざる時は $ を付けます）", "How formulas are wrapped when copied ($ is added when mixed with text)"),
+            MakeSegGroup(CopyRadio(Lang.T("中身だけ", "Content only"), "plain"), CopyRadio(Lang.T("$ で囲む", "Wrap in $"), "dollar"), CopyRadio(Lang.T("\\( \\) で囲む", "Wrap in \\( \\)"), "paren")));
 
         var allowCaptureChk = MakeSwitch("AllowCaptureOverlayChk", _cfg.Settings.AllowCaptureOverlay);
         allowCaptureChk.Checked += (_, _) => { _cfg.Settings.AllowCaptureOverlay = true; SaveSoon(); };
         allowCaptureChk.Unchecked += (_, _) => { _cfg.Settings.AllowCaptureOverlay = false; SaveSoon(); };
-        var allowCaptureRow = new SettingRow("配信・録画に映す",
-            "OBS などの配信・録画に枠・バー・解答欄を映します（窓内表示＋自動トリガ併用時は誤検知注意）",
+        var allowCaptureRow = new SettingRow(Lang.T("配信・録画に映す", "Show in streams and recordings"),
+            Lang.T("OBS などの配信・録画に枠・バー・解答欄を映します（窓内表示＋自動トリガ併用時は誤検知注意）", "Shows the frame, bar and answer panel in OBS and other streams or recordings (may cause false triggers with in-frame display + auto trigger)"),
             allowCaptureChk);
 
         var expStack = new StackPanel();
@@ -182,19 +182,19 @@ public partial class SettingsPage
 
         // 枠の中・枠の外・共通をそれぞれ見通しの良い独立カードに分ける
         host.Children.Add(MakeGroupCard(
-            GroupHeading("枠の中に出す時"),
+            GroupHeading(Lang.T("枠の中に出す時", "When shown inside the frame")),
             _bgRow, _fgRow,
             MakeExpertWrap(alphaRow.AsGrouped(), withTopDivider: true),
-            MakeSinglePreviewSection("見本（枠の中）", _previewBg)));
+            MakeSinglePreviewSection(Lang.T("見本（枠の中）", "Preview (inside the frame)"), _previewBg)));
 
         host.Children.Add(MakeGroupCard(
-            GroupHeading("枠の外（外窓）に出す時"),
+            GroupHeading(Lang.T("枠の外（外窓）に出す時", "When shown outside the frame (outer window)")),
             _stripBgRow, _stripFgRow,
             MakeExpertWrap(stripAlphaRow.AsGrouped(), withTopDivider: true),
-            MakeSinglePreviewSection("見本（枠の外・外窓）", _previewStripBg)));
+            MakeSinglePreviewSection(Lang.T("見本（枠の外・外窓）", "Preview (outer window)"), _previewStripBg)));
 
         host.Children.Add(MakeGroupCard(
-            GroupHeading("共通"),
+            GroupHeading(Lang.T("共通", "Common")),
             _fontRow, allowCaptureRow,
             MakeExpertWrap(expStack, withTopDivider: true)));
     }
@@ -244,7 +244,7 @@ public partial class SettingsPage
         };
         var text = new TextBlock
         {
-            Text = "これは答えの見本です。ぶん投げた結果はこの色・大きさで表示されます。",
+            Text = Lang.T("これは答えの見本です。ぶん投げた結果はこの色・大きさで表示されます。", "This is a sample answer. Results are shown in this color and size."),
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
             LineStackingStrategy = LineStackingStrategy.MaxHeight,
@@ -314,7 +314,7 @@ public partial class SettingsPage
             Margin = new Thickness(0, 0, 8, 0),
             Cursor = Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "クリックして色を選ぶ",
+            ToolTip = Lang.T("クリックして色を選ぶ", "Click to pick a color"),
             Name = key switch { "overlay_bg" => "BgSwatch", "capture_border_color" => "BorderColorSwatch", "strip_bg" => "StripBgSwatch", "strip_fg" => "StripFgSwatch", _ => "FgSwatch" },
         };
         box = new TextBox
@@ -378,7 +378,7 @@ public partial class SettingsPage
         }
         var customBtn = new Button
         {
-            Content = "カスタム色...",
+            Content = Lang.T("カスタム色...", "Custom color..."),
             Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Right,
         };
@@ -393,7 +393,7 @@ public partial class SettingsPage
             CommitColor(key, bx, sw);
         };
         var popBody = new StackPanel();
-        popBody.Children.Add(new TextBlock { Text = "色を選択", FontSize = 12, Foreground = SettingRow.SubtleBrush() });
+        popBody.Children.Add(new TextBlock { Text = Lang.T("色を選択", "Pick a color"), FontSize = 12, Foreground = SettingRow.SubtleBrush() });
         popBody.Children.Add(popGrid);
         popBody.Children.Add(customBtn);
         popup.Child = new Border
@@ -412,17 +412,18 @@ public partial class SettingsPage
     {
         var (row, label) = key switch
         {
-            "overlay_bg" => (_bgRow, "背景色"),
-            "capture_border_color" => (_borderColorRow, "枠の色"),
-            "strip_bg" => (_stripBgRow, "外窓の背景色"),
-            "strip_fg" => (_stripFgRow, "外窓の文字色"),
-            _ => (_fgRow, "文字色"),
+            "overlay_bg" => (_bgRow, Lang.T("背景色", "Background color")),
+            "capture_border_color" => (_borderColorRow, Lang.T("枠の色", "Frame color")),
+            "strip_bg" => (_stripBgRow, Lang.T("外窓の背景色", "Outer window background")),
+            "strip_fg" => (_stripFgRow, Lang.T("外窓の文字色", "Outer window text color")),
+            _ => (_fgRow, Lang.T("文字色", "Text color")),
         };
         var val = box.Text.Trim();
         if (!ColorUtil.IsHexColor(val))
         {
             box.BorderBrush = SettingRow.DangerBrush();
-            row.SetDesc("色は #rrggbb 形式で指定してください（不正: " + label + "）");
+            row.SetDesc(Lang.T("色は #rrggbb 形式で指定してください（不正: " + label + "）",
+                "Use #rrggbb format (invalid: " + label + ")"));
             return; // 前の値のまま
         }
         box.BorderBrush = SettingRow.NormalBorderBrush();
@@ -480,7 +481,7 @@ public partial class SettingsPage
             if (ls <= 0)
             {
                 _lineSpacingSlider.Value = 1.3;   // 標準時の見た目位置（保存はしない）
-                _lineSpacingLbl.Text = "標準";
+                _lineSpacingLbl.Text = Lang.T("標準", "Standard");
                 _lineSpacingResetBtn.IsEnabled = false;
             }
             else
@@ -501,7 +502,7 @@ public partial class SettingsPage
         string t = _fontCb.Text.Trim();
         string fam;
         string note = "";
-        if (t.Length == 0 || t == "既定")
+        if (t.Length == 0 || t == Lang.T("既定", "Default"))
         {
             fam = "";
         }
@@ -513,8 +514,9 @@ public partial class SettingsPage
             else
             {
                 fam = "";
-                note = "フォント '" + t + "' は見つからず。システム既定で保存しました";
-                _fontCb.Text = "既定";
+                note = Lang.T("フォント '" + t + "' は見つからず。システム既定で保存しました",
+                    "Font '" + t + "' was not found. Saved as the system default");
+                _fontCb.Text = Lang.T("既定", "Default");
             }
         }
         _fontRow.SetDesc(note);
@@ -532,11 +534,11 @@ public partial class SettingsPage
         if (!int.TryParse(t, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) || v < 8 || v > 72)
         {
             _sizeBox.BorderBrush = SettingRow.DangerBrush();
-            _sizeRow.SetDesc("8〜72の数値");
+            _sizeRow.SetDesc(Lang.T("8〜72の数値", "Enter a number: 8–72"));
             return; // 範囲外は保存しない
         }
         _sizeBox.BorderBrush = SettingRow.NormalBorderBrush();
-        _sizeRow.SetDesc("8〜72");
+        _sizeRow.SetDesc(Lang.T("8〜72", "8–72"));
         if (_cfg.Settings.OverlayFontSize != v)
         {
             _cfg.Settings.OverlayFontSize = v;

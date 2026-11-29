@@ -26,7 +26,7 @@ namespace Bunnagetaro5;
 public partial class MainWindow : Window
 {
     /// <summary>メイン窓の題名（版は csproj の &lt;Version&gt; から）。2つ目の起動が元の窓を探す時もこれで探す</summary>
-    public static readonly string WindowTitle = Pages.AboutWindow.AppTitle + " " + Pages.AboutWindow.Version;
+    public static string WindowTitle => Pages.AboutWindow.AppTitle + " " + Pages.AboutWindow.Version;
     private int _activateMsg;
     private readonly Paths _paths;
     private readonly ConfigStore _cfg;
@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             {
                 // 既定値の引っ越しは状態欄に1行でまとめる（窓ができてから）
                 var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
-                t.Tick += (_, _) => { t.Stop(); SetStatus("設定: " + string.Join(" / ", _cfg.Migrations)); };
+                t.Tick += (_, _) => { t.Stop(); SetStatus(Lang.T("設定: ", "Settings: ") + string.Join(" / ", _cfg.Migrations)); };
                 t.Start();
             }
         };
@@ -478,7 +478,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Error("open log folder failed", ex);
-            SetStatus("ログのフォルダを開けませんでした");
+            SetStatus(Lang.T("ログのフォルダを開けませんでした", "Could not open the log folder"));
         }
     }
 

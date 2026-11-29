@@ -14,7 +14,7 @@ namespace Bunnagetaro5.Pages;
 /// </summary>
 public sealed class AboutWindow : Window
 {
-    public const string AppTitle = "スクショはローカルAIにぶん投げろ！";
+    public static string AppTitle => Lang.T("スクショはローカルAIにぶん投げろ！", "Throw screenshots at local LLMs!");
     /// <summary>版（csproj の &lt;Version&gt; から。AppVersion）</summary>
     public static readonly string Version = "v" + AppVersion.Text;
     internal const string NoticesResourceName = "THIRD_PARTY_NOTICES.txt";
@@ -30,7 +30,7 @@ public sealed class AboutWindow : Window
 
     public AboutWindow()
     {
-        Title = "バージョン情報";
+        Title = Lang.T("バージョン情報", "About");
         Icon = AppIcon.Window();
         SizeToContent = SizeToContent.WidthAndHeight;
         ResizeMode = ResizeMode.NoResize;
@@ -59,7 +59,7 @@ public sealed class AboutWindow : Window
             Name = "LicenseLink",
             Content = new TextBlock
             {
-                Text = "ライセンス表示",
+                Text = Lang.T("ライセンス表示", "Licenses"),
                 TextDecorations = TextDecorations.Underline,
             },
             Background = Brushes.Transparent,
@@ -107,7 +107,7 @@ internal sealed class ThirdPartyNoticesWindow : Window
 {
     public ThirdPartyNoticesWindow()
     {
-        Title = "サードパーティ ライセンス表示";
+        Title = Lang.T("サードパーティ ライセンス表示", "Third-party licenses");
         Icon = AppIcon.Window();
         Width = 680;
         Height = 520;
@@ -133,7 +133,7 @@ internal sealed class ThirdPartyNoticesWindow : Window
         };
         var close = new Button
         {
-            Content = "閉じる",
+            Content = Lang.T("閉じる", "Close"),
             IsDefault = true,
             IsCancel = true,
             HorizontalAlignment = HorizontalAlignment.Right,

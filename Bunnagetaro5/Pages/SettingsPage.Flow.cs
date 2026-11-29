@@ -53,18 +53,21 @@ public partial class SettingsPage
         _layUse.Checked += (_, _) => { if (!_filling) { CommitGenBool("builtin_ocr_layout", true); UpdateFlowDim(); } };
         _layUse.Unchecked += (_, _) => { if (!_filling) { CommitGenBool("builtin_ocr_layout", false); UpdateFlowDim(); } };
         _layBody = new StackPanel { Name = "FlowLayoutBody" };
-        _layBody.Children.Add(new SettingRow("モデル", "", ModelLabel("PP-DocLayoutV3（内蔵）", "LayoutModelLabel")).AsGrouped());
+        _layBody.Children.Add(new SettingRow(Lang.T("モデル", "Model"), "", ModelLabel(Lang.T("PP-DocLayoutV3（内蔵）", "PP-DocLayoutV3 (built-in)"), "LayoutModelLabel")).AsGrouped());
 
         var layExp = new StackPanel();
         _layoutTextBgChk = MakeSwitch("LayoutTextBgChk", _cfg.Settings.LayoutTextBg);
         _layoutTextBgChk.Checked += (_, _) => { _cfg.Settings.LayoutTextBg = true; SaveSoon(); };
         _layoutTextBgChk.Unchecked += (_, _) => { _cfg.Settings.LayoutTextBg = false; SaveSoon(); };
-        layExp.Children.Add(new SettingRow("区画の所だけに背景を付ける", "OFF にすると解答欄全体に背景を敷きます", _layoutTextBgChk).AsGrouped());
+        layExp.Children.Add(new SettingRow(Lang.T("区画の所だけに背景を付ける", "Background only behind regions"), Lang.T("OFF にすると解答欄全体に背景を敷きます", "When off, the whole answer panel gets a background"), _layoutTextBgChk).AsGrouped());
         _layoutDropInsideChk = MakeSwitch("LayoutDropInsideChk", _cfg.Settings.LayoutDropInside);
         _layoutDropInsideChk.Checked += (_, _) => { _cfg.Settings.LayoutDropInside = true; SaveSoon(); };
         _layoutDropInsideChk.Unchecked += (_, _) => { _cfg.Settings.LayoutDropInside = false; SaveSoon(); };
         layExp.Children.Add(MakeDivider());
-        layExp.Children.Add(new SettingRow("重なった区画をまとめる", "大きい区画の中にほぼ入っている小さい区画（文の中の式など）を読まずに、大きい区画で一緒に読みます", _layoutDropInsideChk).AsGrouped());
+        layExp.Children.Add(new SettingRow(Lang.T("重なった区画をまとめる", "Merge overlapping regions"),
+            Lang.T("大きい区画の中にほぼ入っている小さい区画（文の中の式など）を読まずに、大きい区画で一緒に読みます",
+                "Small regions almost inside a larger one (like formulas in a sentence) are read together with the larger region"),
+            _layoutDropInsideChk).AsGrouped());
         _layoutNums.Clear();
         for (int i = 0; i < LayoutParams.Specs.Length; i++)
         {
@@ -73,13 +76,13 @@ public partial class SettingsPage
         }
         layExp.Children.Add(MakeDivider());
         layExp.Children.Add(_layoutNums[0].Row.AsGrouped());
-        var layReset = new Button { Content = "既定に戻す", Name = "LayoutReset" };
+        var layReset = new Button { Content = Lang.T("既定に戻す", "Reset to default"), Name = "LayoutReset" };
         layReset.Click += (_, _) => ResetLayoutParams(firstBox: true);
         var d = LayoutParams.Default;
         layExp.Children.Add(MakeDivider());
-        layExp.Children.Add(new SettingRow("既定に戻す", $"既定: 区画の所だけ / まとめる / {d.ScoreThresh:0.##}", layReset).AsGrouped());
+        layExp.Children.Add(new SettingRow(Lang.T("既定に戻す", "Reset to default"), Lang.T($"既定: 区画の所だけ / まとめる / {d.ScoreThresh:0.##}", $"Default: regions only / merge / {d.ScoreThresh:0.##}"), layReset).AsGrouped());
         _layBody.Children.Add(MakeExpertWrap(layExp, withTopDivider: true));
-        _layStep = MakeStepCard("FlowLayoutBox", "1", "レイアウト判定", "画面の区画を探して、読んだ文を元の位置に並べます", _layUse, null, _layBody);
+        _layStep = MakeStepCard("FlowLayoutBox", "1", Lang.T("レイアウト判定", "Layout detection"), Lang.T("画面の区画を探して、読んだ文を元の位置に並べます", "Finds regions on screen and places the text at its original position"), _layUse, null, _layBody);
 
         // ---- 2 前処理 ----
         _preUse = MakeSwitch("PreUse");
@@ -92,14 +95,14 @@ public partial class SettingsPage
         };
 
         _preBody = new StackPanel { Name = "FlowPreBody" };
-        _preBuiltin = MakeSegRadio("PreBuiltin", "内蔵OCR", "flowpreeng");
+        _preBuiltin = MakeSegRadio("PreBuiltin", Lang.T("内蔵OCR", "Built-in OCR"), "flowpreeng");
         _preVlm = MakeSegRadio("PreVlm", "VLM", "flowpreeng");
         _preBuiltin.Checked += (_, _) => FlowChanged();
         _preVlm.Checked += (_, _) => FlowChanged();
-        _preBody.Children.Add(new SettingRow("読み方", "", MakeSegGroup(_preBuiltin, _preVlm)).AsGrouped());
+        _preBody.Children.Add(new SettingRow(Lang.T("読み方", "Read with"), "", MakeSegGroup(_preBuiltin, _preVlm)).AsGrouped());
 
-        _builtinSizeCb = new ComboBox { Width = 230, Name = "BuiltinSizeCombo", VerticalAlignment = VerticalAlignment.Center };
-        _builtinSizeCb.ItemsSource = new[] { "PP-OCRv6 small（内蔵）", "PP-OCRv6 medium（内蔵）" };
+        _builtinSizeCb = new ComboBox { Width = 245, Name = "BuiltinSizeCombo", VerticalAlignment = VerticalAlignment.Center };
+        _builtinSizeCb.ItemsSource = new[] { Lang.T("PP-OCRv6 small（内蔵）", "PP-OCRv6 small (built-in)"), Lang.T("PP-OCRv6 medium（内蔵）", "PP-OCRv6 medium (built-in)") };
         _builtinSizeCb.SelectedIndex = 0;
         _builtinSizeCb.SelectionChanged += (_, _) =>
         {
@@ -108,7 +111,7 @@ public partial class SettingsPage
         };
         _builtinSizePanel = new StackPanel { Name = "BuiltinSizePanel" };
         _builtinSizePanel.Children.Add(MakeDivider());
-        _builtinSizePanel.Children.Add(new SettingRow("モデル", "small は速く、medium はよく読めます", _builtinSizeCb).AsGrouped());
+        _builtinSizePanel.Children.Add(new SettingRow(Lang.T("モデル", "Model"), Lang.T("small は速く、medium はよく読めます", "small is faster, medium is more accurate"), _builtinSizeCb).AsGrouped());
 
         _ocrVlmModelCb = new ComboBox { IsEditable = true, Width = 250, Name = "OcrVlmModelCombo" };
         _ocrVlmModelCb.KeyDown += (_, e) => { if (e.Key == Key.Enter) { CommitOcrVlmModel(); _ocrVlmModelCb.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); } };
@@ -134,17 +137,17 @@ public partial class SettingsPage
             _ocrVlmPromptTimer.Tick += OnOcrVlmPromptDebounceTick;
             _ocrVlmPromptTimer.Start();
         };
-        var vlmModelRow = new SettingRow("モデル", "画像を読める VLM", _ocrVlmModelCb).AsGrouped();
+        var vlmModelRow = new SettingRow(Lang.T("モデル", "Model"), Lang.T("画像を読める VLM", "A VLM that can read images"), _ocrVlmModelCb).AsGrouped();
         var vlmPromptHost = new StackPanel { Name = "OcrVlmPromptHost", Margin = new Thickness(14, 0, 14, 10) };
-        vlmPromptHost.Children.Add(Subtle("指示"));
+        vlmPromptHost.Children.Add(Subtle(Lang.T("指示", "Instructions")));
         vlmPromptHost.Children.Add(_ocrVlmPromptBox);
 
         var vlmExp = new StackPanel();
-        var vCtx = AddNum(null, "コンテキスト長", "ocr_vlm_num_ctx", 512, 131072, true, 8192, GenScope, PresetAfter, "VlmCtxBox");
-        var vPred = AddNum(null, "生成の上限", "ocr_vlm_num_predict", 256, 65536, true, 4096, GenScope, PresetAfter, "VlmPredictBox");
+        var vCtx = AddNum(null, Lang.T("コンテキスト長", "Context length"), "ocr_vlm_num_ctx", 512, 131072, true, 8192, GenScope, PresetAfter, "VlmCtxBox");
+        var vPred = AddNum(null, Lang.T("生成の上限", "Max output tokens"), "ocr_vlm_num_predict", 256, 65536, true, 4096, GenScope, PresetAfter, "VlmPredictBox");
         vPred.Clamp = true;
-        var vTemp = AddNum(null, "温度", "ocr_vlm_temperature", 0.0, 2.0, false, 0.0, GenScope, PresetAfter, "VlmTempBox");
-        var vKeep = AddNum(null, "モデルを置いておく時間（分）", "ocr_vlm_keep_alive_min", 0, 1440, true, 30, GenScope, PresetAfter, "VlmKeepBox");
+        var vTemp = AddNum(null, Lang.T("温度", "Temperature"), "ocr_vlm_temperature", 0.0, 2.0, false, 0.0, GenScope, PresetAfter, "VlmTempBox");
+        var vKeep = AddNum(null, Lang.T("モデルを置いておく時間（分）", "Keep model loaded (min)"), "ocr_vlm_keep_alive_min", 0, 1440, true, 30, GenScope, PresetAfter, "VlmKeepBox");
         foreach (var n in new[] { vCtx, vPred, vTemp, vKeep })
         {
             if (vlmExp.Children.Count > 0) vlmExp.Children.Add(MakeDivider());
@@ -160,7 +163,7 @@ public partial class SettingsPage
 
         _preBody.Children.Add(_builtinSizePanel);
         _preBody.Children.Add(_ocrVlmPanel);
-        _preStep = MakeStepCard("FlowPreBox", "2", "前処理", "AI処理の前に、画像から文字を読みます", _preUse, null, _preBody);
+        _preStep = MakeStepCard("FlowPreBox", "2", Lang.T("前処理", "Pre-processing"), Lang.T("AI処理の前に、画像から文字を読みます", "Reads text from the image before LLM processing"), _preUse, null, _preBody);
 
         // ---- 3 AI処理 ----
         _aiUse = MakeSwitch("AiUse");
@@ -171,7 +174,7 @@ public partial class SettingsPage
             if (_preUse.IsChecked != true) SetChecked(_preUse);   // 両方 OFF は選べない
             FlowChanged();
         };
-        _aiNote = FlowNote("↳ 前処理で読んだ文をそのまま出します", "AiNote");
+        _aiNote = FlowNote(Lang.T("↳ 前処理で読んだ文をそのまま出します", "↳ Shows the pre-processed text as is"), "AiNote");
 
         _aiBody = new StackPanel { Name = "FlowAiBody" };
         _aiBody.Children.Add(_modelRow);
@@ -189,13 +192,13 @@ public partial class SettingsPage
             aiExp.Children.Add(MakeDivider());
             aiExp.Children.Add(_layoutNums[i].Row.AsGrouped());
         }
-        var batchReset = new Button { Content = "既定に戻す", Name = "LayoutBatchReset" };
+        var batchReset = new Button { Content = Lang.T("既定に戻す", "Reset to default"), Name = "LayoutBatchReset" };
         batchReset.Click += (_, _) => ResetLayoutParams(firstBox: false);
         aiExp.Children.Add(MakeDivider());
-        aiExp.Children.Add(new SettingRow("区画の頼み方を既定に戻す",
-            $"既定: {d.BatchChars} / {d.LabelWords} / {d.LabelChars}", batchReset).AsGrouped());
+        aiExp.Children.Add(new SettingRow(Lang.T("区画の頼み方を既定に戻す", "Reset region batching"),
+            Lang.T($"既定: {d.BatchChars} / {d.LabelWords} / {d.LabelChars}", $"Default: {d.BatchChars} / {d.LabelWords} / {d.LabelChars}"), batchReset).AsGrouped());
         _aiBody.Children.Add(MakeExpertWrap(aiExp, withTopDivider: true));
-        _aiStep = MakeStepCard("FlowAiBox", "3", "AI処理", "読んだ文や画像を、指示に合わせて AI に頼みます", _aiUse, _aiNote, _aiBody);
+        _aiStep = MakeStepCard("FlowAiBox", "3", Lang.T("AI処理", "LLM processing"), Lang.T("読んだ文や画像を、指示に合わせて AI に頼みます", "Sends the text or image to the LLM with your instructions"), _aiUse, _aiNote, _aiBody);
 
         flow.Children.Add(_layStep.Card);
         flow.Children.Add(FlowArrow());
@@ -413,9 +416,9 @@ public partial class SettingsPage
         if (_flowSummaryText is not null)
         {
             var parts = new List<string>(3);
-            if (lay) parts.Add("レイアウト判定");
-            if (pre) parts.Add(vlm ? "前処理(VLM)" : "内蔵OCR");
-            if (ai) parts.Add("AI処理");
+            if (lay) parts.Add(Lang.T("レイアウト判定", "Layout detection"));
+            if (pre) parts.Add(vlm ? Lang.T("前処理(VLM)", "Pre-processing (VLM)") : Lang.T("内蔵OCR", "Built-in OCR"));
+            if (ai) parts.Add(Lang.T("AI処理", "LLM processing"));
             _flowSummaryText.Text = string.Join(" → ", parts);
         }
     }

@@ -119,7 +119,7 @@ internal sealed partial class ThrowController
     }
 
     /// <summary>ぶん投げ1回の文言（ログ条目にそのまま残す1行）</summary>
-    private const string CancelText = "（ぶん投げをやめました）";
+    private static string CancelText => Lang.T("（ぶん投げをやめました）", "(cancelled)");
 
     /// <summary>
     /// ぶん投げ開始（translate_now）。窓が無ければ案内だけ、予約済みなら待つ。
@@ -131,12 +131,12 @@ internal sealed partial class ThrowController
         var cap = _ops.Capture;
         if (cap is null)
         {
-            _setStatus("先にキャプチャ窓を開いてください");
+            _setStatus(Lang.T("先にキャプチャ窓を開いてください", "Open the capture window first"));
             return;
         }
         if (Status.Busy)
         {
-            _setStatus("ぶん投げ中です…");
+            _setStatus(Lang.T("ぶん投げ中です…", "Already running…"));
             return;
         }
         Status.Busy = true;
@@ -155,7 +155,7 @@ internal sealed partial class ThrowController
         // 設定は積んだ瞬間のスナップショット（ワーカー側で設定を読まない・書かない）
         JsonObject cfg = _cfg.EffectiveConfig();
         var t0 = Stopwatch.GetTimestamp();
-        _setStatus(kind == "auto" ? "自動でぶん投げ開始…" : "ぶん投げ開始…");
+        _setStatus(kind == "auto" ? Lang.T("自動でぶん投げ開始…", "Throwing automatically…") : Lang.T("ぶん投げ開始…", "Throwing…"));
         var token = _cts.Token;
         _workerTask = Task.Run(() => TranslateWorkerAsync(hwnd, cfg, t0, token, cap, kind));
         SyncBarButton();   // ボタンは「やめる」に化ける（_sync_translate_btn）
@@ -185,7 +185,7 @@ internal sealed partial class ThrowController
         if (!Status.Busy || _cts is null || _cancelRequested) return;
         _cancelRequested = true;
         try { _cts.Cancel(); } catch (ObjectDisposedException) { }
-        _setStatus("中断中…");
+        _setStatus(Lang.T("中断中…", "Cancelling…"));
         SyncBarButton();   // 「やめる」は押せない状態にする
     }
 
@@ -201,23 +201,23 @@ internal sealed partial class ThrowController
         string q = (qRaw ?? "").Trim();
         if (q.Length == 0)
         {
-            _setStatus("たずねる文を書いてEnter");
+            _setStatus(Lang.T("たずねる文を書いてEnter", "Type a question and press Enter"));
             return false;
         }
         if (_answerText.Trim().Length == 0)
         {
-            _setStatus("答えが出てからです");
+            _setStatus(Lang.T("答えが出てからです", "Wait until the answer appears"));
             return false;
         }
         var cap = _ops.Capture;
         if (cap is null)
         {
-            _setStatus("キャプチャ窓が開いていません");
+            _setStatus(Lang.T("キャプチャ窓が開いていません", "The capture window is not open"));
             return false;
         }
         if (Status.Busy)
         {
-            _setStatus("ぶん投げ中です…");
+            _setStatus(Lang.T("ぶん投げ中です…", "Already running…"));
             return false;
         }
         BitmapSource? reuse = withImg ? null : _lastImg;
@@ -240,7 +240,7 @@ internal sealed partial class ThrowController
         IntPtr hwnd = new WindowInteropHelper(cap).Handle;
         JsonObject cfg = _cfg.EffectiveConfig();
         var t0 = Stopwatch.GetTimestamp();
-        _setStatus("追加の問いを送信中…");
+        _setStatus(Lang.T("追加の問いを送信中…", "Sending the follow-up question…"));
         var token = _cts.Token;
         try
         {
@@ -253,7 +253,7 @@ internal sealed partial class ThrowController
             Status.Busy = false;
             CapturePending = false;
             SyncBarButton();
-            _setStatus("追加の問いを始められませんでした（ログ参照）");
+            _setStatus(Lang.T("追加の問いを始められませんでした（ログ参照）", "Could not start the follow-up question (see log)"));
             return false;
         }
         SyncBarButton();
@@ -313,7 +313,7 @@ internal sealed partial class ThrowController
         {
             if (!Native.IsWindow(hwnd))
             {
-                WarnResult("ぶん投げる前にキャプチャ窓が閉じられました。スキップします");
+                WarnResult(Lang.T("ぶん投げる前にキャプチャ窓が閉じられました。スキップします", "The capture window was closed before capturing. Skipping"));
                 return;
             }
             // 解答欄は TranslateNow が撮る前に即隠している。
@@ -321,7 +321,7 @@ internal sealed partial class ThrowController
             Native.WaitScreenSettled(2);
             if (!Native.IsWindow(hwnd))
             {
-                WarnResult("ぶん投げる前にキャプチャ窓が閉じられました。スキップします");
+                WarnResult(Lang.T("ぶん投げる前にキャプチャ窓が閉じられました。スキップします", "The capture window was closed before capturing. Skipping"));
                 return;
             }
             BitmapSource img;
@@ -334,12 +334,12 @@ internal sealed partial class ThrowController
             else
             {
                 if (!CaptureWindow.TryGetCaptureAreaFor(hwnd, out var area))
-                    throw new InvalidOperationException("キャプチャ窓が開いていないか、領域が画面外です");
+                    throw new InvalidOperationException(Lang.T("キャプチャ窓が開いていないか、領域が画面外です", "The capture window is not open, or the area is off screen"));
                 using var bmp = ScreenShot.GrabRegion(area);
                 img = ScreenShot.ToBitmapSource(bmp);   // 凍結済み・裏スレッドで扱える
                 if (ImagePrep.IsBlackFrame(img))
                 {
-                    WarnResult("画像が真っ黒でした（排他フルスクリーン等は撮れません）。スキップしました");
+                    WarnResult(Lang.T("画像が真っ黒でした（排他フルスクリーン等は撮れません）。スキップしました", "The image was completely black (exclusive full screen etc. can't be captured). Skipped"));
                     return;
                 }
                 rectNow = new List<object?> { area.Left, area.Top, area.Right, area.Bottom };
@@ -371,8 +371,9 @@ internal sealed partial class ThrowController
                 {
                     _logPage.AppendLiveCard(entry!);
                     // 撮影直後の一言。追加の問いは撮り直さないこともあるので「撮影完了」は出さない
-                    _setStatus(kind == "follow" ? "追加の問いをぶん投げ中"
-                        : "撮影完了・ぶん投げ中（" + (kind == "auto" ? "自動" : "手動") + "）");
+                    _setStatus(kind == "follow" ? Lang.T("追加の問いをぶん投げ中", "Sending the follow-up question")
+                        : Lang.T("撮影完了・ぶん投げ中（" + (kind == "auto" ? "自動" : "手動") + "）",
+                                 "Captured, throwing (" + (kind == "auto" ? "auto" : "manual") + ")"));
                 }), TaskScheduler.Default);
                 // 写真の確保まで済んだので解答欄解禁（workerがgrab後pendingを
                 // 下ろすタイミングと同じ。以降のdeltaは解答欄へ流れていい）
@@ -422,7 +423,7 @@ internal sealed partial class ThrowController
                 if (persistTask is not null) { try { await persistTask; } catch { } }
                 if (text.Trim().Length == 0)
                 {
-                    const string empty = "モデルの応答が空でした。モデルとぶん投げ文を確認してください";
+                    string empty = Lang.T("モデルの応答が空でした。モデルとぶん投げ文を確認してください", "The model's response was empty. Check the model and the prompt");
                     _store.Finish(entry, empty, "failed", LogStore.ToNode(diag) as JsonObject);
                     // status!=ok の done: 解答欄は下ろす（drainと同じ。書き置きも捨てる）。
                     // place を問わず inside/strip の両方を下ろす（Pythondone failed same）
@@ -430,7 +431,7 @@ internal sealed partial class ThrowController
                     {
                         _logPage.RefreshOrAppend(entry!);
                         _answerText = "";   // 失敗時は問いの対手を空へ戻す（drainと同じ）
-                        _setStatus("ぶん投げ失敗: " + empty);
+                        _setStatus(Lang.T("ぶん投げ失敗: ", "Failed: ") + empty);
                         _ops.HideAnswers();
                     });
                     return;
@@ -452,10 +453,10 @@ internal sealed partial class ThrowController
                     // （起動直後に Ollama がまだ立っていなかった時、ぶん投げ1本で状態欄の文言が元に戻る）
                     Status.EnvProblem = "";
                     // 完了の一言。追加の問いは「追加の問い」と分かるように
-                    var kindLabel = kind == "follow" ? "追加" : kind == "auto" ? "自動" : "手動";
+                    var kindLabel = kind == "follow" ? Lang.T("追加", "follow-up") : kind == "auto" ? Lang.T("自動", "auto") : Lang.T("手動", "manual");
                     var doneNote = diag.TryGetValue("truncated", out var tr) && tr is string trReason && trReason.Length > 0
-                        ? $"完了（{kindLabel}・上限で打ち切り）"
-                        : $"完了（{kindLabel}）";
+                        ? Lang.T($"完了（{kindLabel}・上限で打ち切り）", $"Done ({kindLabel}, stopped at the limit)")
+                        : Lang.T($"完了（{kindLabel}）", $"Done ({kindLabel})");
                     _setStatus(doneNote);
                     // 自動コピーの文言は状態欄を書き換えない（結果の見え方を優先）
                     if (CfgBool(cfg, "clip_answer", false) && text.Trim().Length > 0)
@@ -476,9 +477,9 @@ internal sealed partial class ThrowController
                                 }
                             }
                             else Clipboard.SetText(text);
-                            AppLog.Info("clip_answer: 答えを自動でクリップボードへ");
+                            AppLog.Info(Lang.T("clip_answer: 答えを自動でクリップボードへ", "clip_answer: copied the answer to the clipboard automatically"));
                         }
-                        catch (Exception ex) { AppLog.Error("clip_answer 自動コピー失敗", ex); }
+                        catch (Exception ex) { AppLog.Error(Lang.T("clip_answer 自動コピー失敗", "clip_answer auto-copy failed"), ex); }
                     }
                 });
             }
@@ -488,7 +489,7 @@ internal sealed partial class ThrowController
             // 「やめる」からのやめ経路。条目には CancelText を残す
             diag["total_sec"] = Math.Round(Stopwatch.GetElapsedTime(t0).TotalSeconds, 3);
             diag["cancelled"] = true;
-            AppLog.Info("手動ぶん投げをやめました");
+            AppLog.Info(Lang.T("手動ぶん投げをやめました", "Manual throw cancelled"));
             if (entry is not null)
             {
                 if (persistTask is not null) { try { await persistTask; } catch { } }
@@ -498,7 +499,7 @@ internal sealed partial class ThrowController
                 {
                     _logPage.RefreshOrAppend(entry);
                     _answerText = "";   // やめた答えは問いの対手にしない
-                    _setStatus("中断しました");
+                    _setStatus(Lang.T("中断しました", "Cancelled"));
                     _ops.HideAnswers();
                 });
             }
@@ -506,13 +507,15 @@ internal sealed partial class ThrowController
         catch (HttpRequestException ex)
         {
             if (persistTask is not null) { try { await persistTask; } catch { } }
-            FailTranslate(entry, $"Ollama に接続できません（{OllamaClient.BaseOf(cfg)}）。" +
-                "Ollama を起動するか設定のURLを確認してください", diag, ex);
+            FailTranslate(entry, Lang.T($"Ollama に接続できません（{OllamaClient.BaseOf(cfg)}）。" +
+                "Ollama を起動するか設定のURLを確認してください",
+                $"Cannot connect to Ollama ({OllamaClient.BaseOf(cfg)}). " +
+                "Start Ollama or check the URL in Settings"), diag, ex);
         }
         catch (TaskCanceledException ex)
         {
             if (persistTask is not null) { try { await persistTask; } catch { } }
-            FailTranslate(entry, $"AIサーバーに接続できません（時間切れ: {OllamaClient.BaseOf(cfg)}）", diag, ex);
+            FailTranslate(entry, Lang.T($"AIサーバーに接続できません（時間切れ: {OllamaClient.BaseOf(cfg)}）", $"Cannot connect to the LLM server (timed out: {OllamaClient.BaseOf(cfg)})"), diag, ex);
         }
         catch (Exception ex)
         {
@@ -557,13 +560,13 @@ internal sealed partial class ThrowController
             {
                 _logPage.RefreshOrAppend(entry);
                 _answerText = "";   // 失敗時は問いの対手を空へ戻す（drainと同じ）
-                _setStatus("ぶん投げ失敗: " + (msg.Length > 60 ? msg[..60] : msg));
+                _setStatus(Lang.T("ぶん投げ失敗: ", "Failed: ") + (msg.Length > 60 ? msg[..60] : msg));
                 _ops.HideAnswers();
             });
         }
         else
         {
-            Ui(() => _setStatus("ぶん投げ失敗: " + (msg.Length > 60 ? msg[..60] : msg)));
+            Ui(() => _setStatus(Lang.T("ぶん投げ失敗: ", "Failed: ") + (msg.Length > 60 ? msg[..60] : msg)));
         }
     }
 

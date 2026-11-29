@@ -24,26 +24,26 @@ public partial class SettingsPage
     private void BuildAiSection()
     {
         var host = Pane(CatAi);
-        host.Children.Add(Section("AI接続", first: true));
+        host.Children.Add(Section(Lang.T("AI接続", "LLM connection"), first: true));
 
-        var urlRow = new SettingRow("Ollama URL", "例: http://localhost:11434", MakeUrlBox());
+        var urlRow = new SettingRow("Ollama URL", Lang.T("例: http://localhost:11434", "e.g. http://localhost:11434"), MakeUrlBox());
 
         var connCtl = new StackPanel { Orientation = Orientation.Horizontal };
-        _testBtn = new Button { Content = "接続テスト", Margin = new Thickness(0, 0, 6, 0), Name = "ConnTestButton" };
-        _fetchBtn = new Button { Content = "モデル一覧を取得", Name = "FetchModelsButton" };
+        _testBtn = new Button { Content = Lang.T("接続テスト", "Test connection"), Margin = new Thickness(0, 0, 6, 0), Name = "ConnTestButton" };
+        _fetchBtn = new Button { Content = Lang.T("モデル一覧を取得", "Fetch models"), Name = "FetchModelsButton" };
         if (Application.Current?.TryFindResource("PrimaryButton") is Style pst)
             _fetchBtn.Style = pst;
         _testBtn.Click += TestConn_Click;
         _fetchBtn.Click += FetchModels_Click;
         connCtl.Children.Add(_testBtn);
         connCtl.Children.Add(_fetchBtn);
-        _connRow = new SettingRow("接続確認・モデル取得", "", connCtl);
+        _connRow = new SettingRow(Lang.T("接続確認・モデル取得", "Connection and models"), "", connCtl);
         host.Children.Add(MakeGroupCard(urlRow, _connRow));
 
         var guide = new StackPanel();
         guide.Children.Add(new TextBlock
         {
-            Text = "既定プリセットの想定モデル",
+            Text = Lang.T("既定プリセットの想定モデル", "Models expected by the default presets"),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = SettingRow.SubtleBrush(),
@@ -51,10 +51,10 @@ public partial class SettingsPage
         });
         guide.Children.Add(new TextBlock
         {
-            Text = "・翻訳：pfnet/plamo-3-translate（サイズ・量子化はPCに合わせて選択／GGUF）\n" +
-                   "・OCR・数式：glm-ocr\n" +
-                   "・表：PaddlePaddle/PaddleOCR-VL-1.6（GGUF）\n" +
-                   "※ 別のモデルを使う場合は、「プリセット」のモデル欄と指示（プロンプト）を合わせて変更してください。",
+            Text = Lang.T("・翻訳：pfnet/plamo-3-translate（サイズ・量子化はPCに合わせて選択／GGUF）\n", "• Translate: pfnet/plamo-3-translate (pick size/quantization for your PC; GGUF)\n") +
+                   Lang.T("・OCR・数式：glm-ocr\n", "• OCR, Formula: glm-ocr\n") +
+                   Lang.T("・表：PaddlePaddle/PaddleOCR-VL-1.6（GGUF）\n", "• Table: PaddlePaddle/PaddleOCR-VL-1.6 (GGUF)\n") +
+                   Lang.T("※ 別のモデルを使う場合は、「プリセット」のモデル欄と指示（プロンプト）を合わせて変更してください。", "* To use other models, change both the model and the instructions (prompt) in Presets."),
             FontSize = 12,
             Foreground = SettingRow.SubtleBrush(),
             TextWrapping = TextWrapping.Wrap,
@@ -134,12 +134,12 @@ public partial class SettingsPage
 
         var del = new FrameworkElementFactory(typeof(Button));
         del.SetValue(FrameworkElement.NameProperty, "UrlRowDelButton");
-        del.SetValue(ContentControl.ContentProperty, "×");
+        del.SetValue(ContentControl.ContentProperty, Lang.T("×", "×"));
         del.SetValue(FrameworkElement.WidthProperty, 20.0);
         del.SetValue(FrameworkElement.HeightProperty, 20.0);
         del.SetValue(Control.FontSizeProperty, 11.0);
         del.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
-        del.SetValue(FrameworkElement.ToolTipProperty, "履歴から削除");
+        del.SetValue(FrameworkElement.ToolTipProperty, Lang.T("履歴から削除", "Remove from history"));
         del.SetValue(FrameworkElement.StyleProperty, MakeSubtleDelButtonStyle());
         del.SetValue(Grid.ColumnProperty, 1);
         del.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding
@@ -276,7 +276,7 @@ public partial class SettingsPage
         var old = _cfg.Settings.BaseUrl;
         if (host is null)
         {
-            ShowConnNote("URLが不正です（サーバー名・ポートが空/不正、または不正な文字を含む）。例: http://localhost:11434");
+            ShowConnNote(Lang.T("URLが不正です（サーバー名・ポートが空/不正、または不正な文字を含む）。例: http://localhost:11434", "Invalid URL (missing or bad host/port, or invalid characters). e.g. http://localhost:11434"));
             return;
         }
         if (norm != old && host is not ("localhost" or "127.0.0.1" or "::1" or "[::1]"))
@@ -285,16 +285,18 @@ public partial class SettingsPage
             var r = owner is null
                 ? MessageBoxResult.Yes
                 : MessageBox.Show(owner,
-                    "AIサーバーがローカル以外（" + host + "）を向いています。\n" +
-                    "スクリーンショットの内容がこのサーバーへ送られます。続けていいですか？",
-                    "localhost以外のAIサーバー",
+                    Lang.T("AIサーバーがローカル以外（" + host + "）を向いています。\n" +
+                           "スクリーンショットの内容がこのサーバーへ送られます。続けていいですか？",
+                           "The LLM server points somewhere other than this PC (" + host + ").\n" +
+                           "Screenshot contents will be sent to this server. Continue?"),
+                    Lang.T("localhost以外のAIサーバー", "LLM server other than localhost"),
                     MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (r != MessageBoxResult.Yes)
             {
                 _fillingUrl = true;
                 try { _urlBox.Text = old; }
                 finally { _fillingUrl = false; }
-                ShowConnNote("URLの変更を取り消しました。URLをlocalhost（例: http://localhost:11434）にしてください");
+                ShowConnNote(Lang.T("URLの変更を取り消しました。URLをlocalhost（例: http://localhost:11434）にしてください", "URL change cancelled. Please use localhost (e.g. http://localhost:11434)"));
                 return;
             }
         }
@@ -318,7 +320,7 @@ public partial class SettingsPage
     {
         _testBtn.IsEnabled = false;
         _fetchBtn.IsEnabled = false;
-        ShowConnNote("接続テスト中…");
+        ShowConnNote(Lang.T("接続テスト中…", "Testing connection…"));
         try
         {
             var info = await OllamaClient.GetTagInfoAsync(_urlBox.Text.Trim());
@@ -330,18 +332,22 @@ public partial class SettingsPage
             {
                 var heads = string.Join(", ",
                     names.Take(8).Select(n => n + " " + OllamaClient.FmtGb(info.TryGetValue(n, out var b) ? b : 0)));
-                ShowConnNote("⚠ つながりました（モデル " + names.Count + " 個）。ただし " + model +
-                             " は導入済みモデルにありません（" + (heads.Length > 0 ? heads : "なし") + "）。" +
-                             "入れ方: ollama pull " + model);
+                ShowConnNote(Lang.T(
+                    "⚠ つながりました（モデル " + names.Count + " 個）。ただし " + model +
+                    " は導入済みモデルにありません（" + (heads.Length > 0 ? heads : "なし") + "）。" +
+                    "入れ方: ollama pull " + model,
+                    "⚠ Connected (" + names.Count + " models), but " + model +
+                    " is not installed (" + (heads.Length > 0 ? heads : "none") + "). " +
+                    "Install it with: ollama pull " + model));
             }
             else
             {
-                ShowConnNote("つながりました（モデル " + names.Count + " 個）");
+                ShowConnNote(Lang.T("つながりました（モデル " + names.Count + " 個）", "Connected (" + names.Count + " models)"));
             }
         }
         catch (Exception ex)
         {
-            ShowConnNote("❌ 接続失敗: " + ex.Message);
+            ShowConnNote(Lang.T("❌ 接続失敗: ", "❌ Connection failed: ") + ex.Message);
         }
         finally
         {
@@ -362,7 +368,7 @@ public partial class SettingsPage
 
         _testBtn.IsEnabled = false;
         _fetchBtn.IsEnabled = false;
-        ShowConnNote("取得中…");
+        ShowConnNote(Lang.T("取得中…", "Fetching…"));
         try
         {
             var info = await OllamaClient.GetTagInfoAsync(url, cts.Token);
@@ -373,8 +379,8 @@ public partial class SettingsPage
             RememberModelList(names);
             ReloadModelList();
             SaveSoon();
-            ShowConnNote("✅ 導入済み " + names.Count + "件 / " + OllamaClient.SizesLine(info, names));
-            _setStatus("モデル一覧を更新（" + names.Count + "件）");
+            ShowConnNote(Lang.T("✅ 導入済み " + names.Count + "件 / ", "✅ " + names.Count + " installed / ") + OllamaClient.SizesLine(info, names));
+            _setStatus(Lang.T("モデル一覧を更新（" + names.Count + "件）", "Model list updated (" + names.Count + ")"));
         }
         catch (OperationCanceledException)
         {
@@ -382,7 +388,7 @@ public partial class SettingsPage
         catch (Exception ex)
         {
             if (!cts.IsCancellationRequested)
-                ShowConnNote("取得失敗: " + ex.Message);
+                ShowConnNote(Lang.T("取得失敗: ", "Fetch failed: ") + ex.Message);
         }
         finally
         {

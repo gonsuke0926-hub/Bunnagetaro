@@ -59,7 +59,7 @@ internal sealed class TaskbarFront : IDisposable
         try
         {
             _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT);
-            if (_hook == IntPtr.Zero) AppLog.Warning("TaskbarFront: SetWinEventHook に失敗（タスクバーより手前へ出し直すのは置いた時だけ）");
+            if (_hook == IntPtr.Zero) AppLog.Warning(Lang.T("TaskbarFront: SetWinEventHook に失敗（タスクバーより手前へ出し直すのは置いた時だけ）", "TaskbarFront: SetWinEventHook failed (the window is brought in front of the taskbar only when placed)"));
         }
         catch (Exception ex) { AppLog.Error("TaskbarFront: hook", ex); }
     }

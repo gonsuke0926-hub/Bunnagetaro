@@ -46,7 +46,7 @@ public partial class AnswerView
     {
         MathImage? img;
         try { img = await MathRenderer.RenderAsync(seg.Tex, display, fg, null, font, scale, scale / DisplaySuperSample, ct); }
-        catch (Exception ex) { AppLog.Warning("math: 式の差し替えに失敗: " + ex.Message); return; }
+        catch (Exception ex) { AppLog.Warning(Lang.T("math: 式の差し替えに失敗: ", "math: failed to swap in the formula: ") + ex.Message); return; }
         if (ct.IsCancellationRequested) return;   // 組み直された・使い回された
         if (img is null || run.Parent is not Paragraph p) return;   // 描けない／もう文書から外れた
         bool wasBottom = AtBottom();
@@ -201,9 +201,9 @@ public partial class AnswerView
     /// <summary>式の右クリックメニュー（KaTeX版）。画像でコピーは3倍の解像度で撮り直し、黒い文字・透明な地</summary>
     private ContextMenu BuildKatexMenu(MathSeg seg)
     {
-        var miTex = new MenuItem { Header = "LaTeXでコピー" };
+        var miTex = new MenuItem { Header = Lang.T("LaTeXでコピー", "Copy as LaTeX") };
         miTex.Click += (_, _) => CopyText(FormulaCopyText(seg.Raw));
-        var miImg = new MenuItem { Header = "画像でコピー" };
+        var miImg = new MenuItem { Header = Lang.T("画像でコピー", "Copy as image") };
         miImg.Click += async (_, _) => await CopyKatexImage(seg);
         var menu = new ContextMenu();
         menu.Items.Add(miTex);
@@ -220,14 +220,14 @@ public partial class AnswerView
             var (_, font, _) = MathParams();
             // 大きすぎて3倍で撮れない式は、撮れる倍率まで下げて撮る（欠けた画像は渡さない）
             var img = await MathRenderer.RenderAsync(seg.Tex, seg.Kind == MathSegKind.Display, Colors.Black, null, font, 3.0, 1.0);
-            if (img is null) { _host.SetStatus("式を画像でコピーできませんでした"); return; }
+            if (img is null) { _host.SetStatus(Lang.T("式を画像でコピーできませんでした", "Could not copy the formula as an image")); return; }
             Clipboard.SetDataObject(BuildImageData(img.Bmp, img.Scale > 0 ? img.Scale : 3.0), true);
-            _host.SetStatus(img.Scale > 0 && img.Scale < 2.99 ? "式が大きいため、画質を下げて画像をコピーしました" : "式の画像をコピーしました");
+            _host.SetStatus(img.Scale > 0 && img.Scale < 2.99 ? Lang.T("式が大きいため、画質を下げて画像をコピーしました", "The formula is large, so it was copied as a lower-quality image") : Lang.T("式の画像をコピーしました", "Copied the formula image"));
         }
         catch (Exception ex)
         {
-            AppLog.Error("式の画像コピー失敗", ex);
-            _host.SetStatus("コピーに失敗しました（app.log参照）");
+            AppLog.Error(Lang.T("式の画像コピー失敗", "Formula image copy failed"), ex);
+            _host.SetStatus(Lang.T("コピーに失敗しました（app.log参照）", "Copy failed (see app.log)"));
         }
     }
 
@@ -256,9 +256,9 @@ public partial class AnswerView
     /// <summary>式の右クリックメニュー。「LaTeXでコピー」「画像でコピー」</summary>
     private ContextMenu BuildFormulaMenu(FormulaControl fc, string raw)
     {
-        var miTex = new MenuItem { Header = "LaTeXでコピー" };
+        var miTex = new MenuItem { Header = Lang.T("LaTeXでコピー", "Copy as LaTeX") };
         miTex.Click += (_, _) => CopyText(FormulaCopyText(raw));
-        var miImg = new MenuItem { Header = "画像でコピー" };
+        var miImg = new MenuItem { Header = Lang.T("画像でコピー", "Copy as image") };
         miImg.Click += (_, _) => CopyFormulaImage(fc);
         var menu = new ContextMenu();
         menu.Items.Add(miTex);
@@ -322,7 +322,7 @@ public partial class AnswerView
         {
             if (src is not FormulaControl orig)
             {
-                _host.SetStatus("式を画像でコピーできませんでした");
+                _host.SetStatus(Lang.T("式を画像でコピーできませんでした", "Could not copy the formula as an image"));
                 return;
             }
             var fc = new FormulaControl { Formula = orig.Formula, Scale = orig.Scale, Foreground = Brushes.Black };
@@ -330,7 +330,7 @@ public partial class AnswerView
             double w = fc.DesiredSize.Width, h = fc.DesiredSize.Height;
             if (w < 1 || h < 1)
             {
-                _host.SetStatus("式を画像でコピーできませんでした");
+                _host.SetStatus(Lang.T("式を画像でコピーできませんでした", "Could not copy the formula as an image"));
                 return;
             }
             fc.Arrange(new Rect(0, 0, w, h));
@@ -354,12 +354,12 @@ public partial class AnswerView
             rtb.Render(dv);
             rtb.Freeze();
             Clipboard.SetDataObject(BuildImageData(rtb, scale), true);
-            _host.SetStatus("式の画像をコピーしました");
+            _host.SetStatus(Lang.T("式の画像をコピーしました", "Copied the formula image"));
         }
         catch (Exception ex)
         {
-            AppLog.Error("式の画像コピー失敗", ex);
-            _host.SetStatus("コピーに失敗しました（app.log参照）");
+            AppLog.Error(Lang.T("式の画像コピー失敗", "Formula image copy failed"), ex);
+            _host.SetStatus(Lang.T("コピーに失敗しました（app.log参照）", "Copy failed (see app.log)"));
         }
     }
 

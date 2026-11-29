@@ -322,19 +322,19 @@ public static class TableText
             if (toks[k].Groups[1].Value == "nl") { lastNl = k; break; }
         if (lastNl < 0)
         {
-            log?.Invoke("OTSL の表の行が閉じていない（<nl> が無い）ので文字のまま出します");
+            log?.Invoke(Lang.T("OTSL の表の行が閉じていない（<nl> が無い）ので文字のまま出します", "The OTSL table row is not closed (no <nl>), so it is shown as text"));
             return;
         }
         if (lastNl != toks.Count - 1)
         {
-            log?.Invoke("OTSL の表の最後の行が <nl> で閉じていないので文字のまま出します");
+            log?.Invoke(Lang.T("OTSL の表の最後の行が <nl> で閉じていないので文字のまま出します", "The last row of the OTSL table is not closed with <nl>, so it is shown as text"));
             return;
         }
         int end = toks[lastNl].Index + toks[lastNl].Length;
         var grid = OtslToGrid(seg.Substring(first, end - first), out string? err);
         if (grid is null)
         {
-            log?.Invoke("OTSL の表を読めないので文字のまま出します: " + err);
+            log?.Invoke(Lang.T("OTSL の表を読めないので文字のまま出します: ", "Cannot read the OTSL table, so it is shown as text: ") + err);
             return;
         }
         found.Add((from + first, from + end, grid));
@@ -361,12 +361,12 @@ public static class TableText
             string txt = kind == "fcel" ? CleanOtslText(otsl.Substring(a, b - a)) : "";
             cur.Add((kind, txt));
         }
-        if (cur.Count > 0) { error = "最後の行が閉じていない"; return null; }
-        if (rows.Count == 0) { error = "行が無い"; return null; }
+        if (cur.Count > 0) { error = Lang.T("最後の行が閉じていない", "last row is not closed"); return null; }
+        if (rows.Count == 0) { error = Lang.T("行が無い", "no rows"); return null; }
         int cols = rows[0].Count;
-        if (cols == 0) { error = "空の行"; return null; }
+        if (cols == 0) { error = Lang.T("空の行", "empty row"); return null; }
         for (int r = 0; r < rows.Count; r++)
-            if (rows[r].Count != cols) { error = $"行ごとのセル数がそろわない（{r + 1}行目 {rows[r].Count} 個・1行目 {cols} 個）"; return null; }
+            if (rows[r].Count != cols) { error = Lang.T($"行ごとのセル数がそろわない（{r + 1}行目 {rows[r].Count} 個・1行目 {cols} 個）", $"row cell counts do not match (row {r + 1}: {rows[r].Count}, row 1: {cols})"); return null; }
 
         // 各マスの持ち主（結合の左上）を決める
         var owner = new (int R, int C)[rows.Count, cols];
@@ -380,15 +380,15 @@ public static class TableText
                         owner[r, c] = (r, c);
                         break;
                     case "lcel":
-                        if (c == 0) { error = "左端に lcel がある"; return null; }
+                        if (c == 0) { error = Lang.T("左端に lcel がある", "lcel at left edge"); return null; }
                         owner[r, c] = owner[r, c - 1];
                         break;
                     case "ucel":
-                        if (r == 0) { error = "先頭行に ucel がある"; return null; }
+                        if (r == 0) { error = Lang.T("先頭行に ucel がある", "ucel in first row"); return null; }
                         owner[r, c] = owner[r - 1, c];
                         break;
                     default: // xcel
-                        if (r == 0 || c == 0) { error = "端に xcel がある"; return null; }
+                        if (r == 0 || c == 0) { error = Lang.T("端に xcel がある", "xcel at edge"); return null; }
                         owner[r, c] = owner[r, c - 1];
                         break;
                 }
@@ -430,14 +430,14 @@ public static class TableText
             int close = FindTableEnd(s, m.Index + m.Length, to);
             if (close < 0)
             {
-                log?.Invoke("HTML の表が閉じていない（</table> が無い）ので文字のまま出します");
+                log?.Invoke(Lang.T("HTML の表が閉じていない（</table> が無い）ので文字のまま出します", "The HTML table is not closed (no </table>), so it is shown as text"));
                 return;
             }
             int end = close;
             var grid = HtmlToGrid(s.Substring(m.Index, end - m.Index), out string? err);
             if (grid is null)
             {
-                log?.Invoke("HTML の表を読めないので文字のまま出します: " + err);
+                log?.Invoke(Lang.T("HTML の表を読めないので文字のまま出します: ", "Cannot read the HTML table, so it is shown as text: ") + err);
                 i = end;
                 continue;
             }
@@ -507,7 +507,7 @@ public static class TableText
             switch (name)
             {
                 case "table":
-                    if (!closing) { depth++; if (depth > 1) { error = "入れ子の表"; return null; } }
+                    if (!closing) { depth++; if (depth > 1) { error = Lang.T("入れ子の表", "nested table"); return null; } }
                     else { EndCell(); curRow = null; }
                     break;
                 case "tr":
@@ -519,7 +519,7 @@ public static class TableText
                 case "th":
                     EndCell();
                     if (closing) break;
-                    if (curRow is null) { error = "行（tr）の外にセルがある"; return null; }
+                    if (curRow is null) { error = Lang.T("行（tr）の外にセルがある", "cell outside row (tr)"); return null; }
                     cell = new StringBuilder();
                     cellTh = name == "th";
                     cellRs = Math.Max(1, SpanAttr(m.Groups[3].Value, "rowspan"));
@@ -532,7 +532,7 @@ public static class TableText
                     break;   // thead・tbody・タグの飾りなどは無視（中の文字は残る）
             }
         }
-        if (rows.Count == 0) { error = "行が無い"; return null; }
+        if (rows.Count == 0) { error = Lang.T("行が無い", "no rows"); return null; }
 
         // 結合を考えてマスに並べる
         var occupied = new List<bool[]>();
@@ -550,7 +550,7 @@ public static class TableText
             {
                 while (c < 255 && RowOcc(r)[c]) c++;
                 int cs = Math.Min(cs0, 256 - c);
-                if (cs < 1) { error = "列が多すぎる"; return null; }
+                if (cs < 1) { error = Lang.T("列が多すぎる", "too many columns"); return null; }
                 int rsClamped = Math.Min(rs, rows.Count - r);   // 行を超える rowspan は表の端で切る
                 for (int rr = r; rr < r + rsClamped; rr++)
                     for (int cc = c; cc < c + cs; cc++) RowOcc(rr)[cc] = true;
@@ -559,7 +559,7 @@ public static class TableText
                 maxCols = Math.Max(maxCols, c);
             }
         }
-        if (maxCols == 0) { error = "セルが無い"; return null; }
+        if (maxCols == 0) { error = Lang.T("セルが無い", "no cells"); return null; }
         // 穴（短い行の右側）は空のマスで埋める
         for (int r = 0; r < rows.Count; r++)
             for (int c = 0; c < maxCols; c++)

@@ -138,7 +138,7 @@ internal sealed class QuickMarker : IDisposable
         if (_hwnd == IntPtr.Zero && !_failed)
         {
             _failed = true;
-            AppLog.Error("QuickMarker: 窓の用意が間に合わなかった。以後ダミー枠なし");
+            AppLog.Error(Lang.T("QuickMarker: 窓の用意が間に合わなかった。以後ダミー枠なし", "QuickMarker: the window was not ready in time. No dummy frame from now on"));
         }
         return !_failed;
     }
@@ -180,7 +180,7 @@ internal sealed class QuickMarker : IDisposable
         {
             _failed = true;
             _active = false;
-            AppLog.Error("QuickMarker: スレッドが落ちた。以後ダミー枠なし", ex);
+            AppLog.Error(Lang.T("QuickMarker: スレッドが落ちた。以後ダミー枠なし", "QuickMarker: the thread crashed. No dummy frame from now on"), ex);
         }
         finally { _surf.Dispose(); _ready.Set(); }
     }

@@ -198,12 +198,12 @@ public partial class AnswerView
                 data.SetData(DataFormats.Html, TableText.CfHtml(html));
                 Clipboard.SetDataObject(data, true);
             }
-            _host.SetStatus("答えをコピーしました");
+            _host.SetStatus(Lang.T("答えをコピーしました", "Copied the answer"));
         }
         catch (Exception ex)
         {
-            AppLog.Error("クリップボードコピー失敗", ex);
-            _host.SetStatus("コピーに失敗しました（app.log参照）");
+            AppLog.Error(Lang.T("クリップボードコピー失敗", "Clipboard copy failed"), ex);
+            _host.SetStatus(Lang.T("コピーに失敗しました（app.log参照）", "Copy failed (see app.log)"));
         }
     }
 }

@@ -105,12 +105,12 @@ internal sealed partial class ThrowController
             if (ModelList?.RememberModelList(names) == true) _cfg.Save();
             ModelList?.ReloadModelList();
             _modelsReady = true;
-            AppLog.Info("起動時のモデル一覧 " + names.Count + "件: " + OllamaClient.SizesLine(info, names));
-            _setStatus("モデル一覧を更新（" + names.Count + "件）");
+            AppLog.Info(Lang.T("起動時のモデル一覧 " + names.Count + "件: ", "Model list at startup (" + names.Count + "): ") + OllamaClient.SizesLine(info, names));
+            _setStatus(Lang.T("モデル一覧を更新（" + names.Count + "件）", "Model list updated (" + names.Count + ")"));
         }
         catch (Exception ex)
         {
-            AppLog.Info("起動時のモデル一覧読みは失敗（載り終わった折にもう一度読む）: " + ex.Message);
+            AppLog.Info(Lang.T("起動時のモデル一覧読みは失敗（載り終わった折にもう一度読む）: ", "Reading the model list at startup failed (will read again after loading): ") + ex.Message);
         }
     }
 
@@ -135,7 +135,7 @@ internal sealed partial class ThrowController
         if (Status.WarmRunning || (now - _warmTsUtc).TotalSeconds < WarmMinIntervalSec) return;
         Status.WarmRunning = true;
         _warmTsUtc = now;
-        AppLog.Info("AI warm-up start (" + why + "): " + model);
+        AppLog.Info("LLM warm-up start (" + why + "): " + model);
         // 切り替え（SwitchModelAsync）と同じ番号・同じ錠で順番に並ぶ。
         // 待っている間に切り替えが入ったら、古いモデルを後から載せ直さない
         int generation = _warmupGeneration;
@@ -150,21 +150,21 @@ internal sealed partial class ThrowController
                     await OllamaClient.WarmModelAsync(cfg, model);
                     _activeModel = model;
                 }
-                else AppLog.Info("AI warm-up skipped (switched meanwhile): " + model);
+                else AppLog.Info("LLM warm-up skipped (switched meanwhile): " + model);
             }
             finally { _warmupLock.Release(); }
         }
         catch (Exception ex)
         {
             err = ex.GetType().Name + ": " + ex.Message;
-            AppLog.Warning("AI warm-up failed (" + why + "): " + ex.Message);
+            AppLog.Warning("LLM warm-up failed (" + why + "): " + ex.Message);
         }
         finally
         {
             Status.WarmRunning = false;
         }
         // 成功は静か（毎回「準備できた」と言わない）。失敗だけ知らせる
-        if (err is not null) _setStatus("モデル起動に失敗（実行時に再読込）");
+        if (err is not null) _setStatus(Lang.T("モデル起動に失敗（実行時に再読込）", "Model start failed (will reload at run time)"));
         // 温めが終わった時点で前提を測り直す（Ollama の起動が間に合わず理由が出ていても、立ち上がれば消える）
         _ = EnvProbeAsync();
         // モデルが載った＝ Ollama は立っている。起動時の一覧読みが空振りだったらこの折にもう一度
@@ -209,7 +209,7 @@ internal sealed partial class ThrowController
         int generation = ++_warmupGeneration;
         bool local = AiIsLocal(cfg) && !builtin;
         bool moved = ConfigStore.NodeToStr(prevCfg["base_url"]) != ConfigStore.NodeToStr(cfg["base_url"]);
-        if (local) _setStatus(model + " を事前ロード中…");
+        if (local) _setStatus(Lang.T(model + " を事前ロード中…", "Preloading " + model + "…"));
         string? err = null;
         bool loaded = false;
         await _warmupLock.WaitAsync();
@@ -234,10 +234,10 @@ internal sealed partial class ThrowController
         }
         finally { _warmupLock.Release(); }
         if (generation != _warmupGeneration) return;
-        _setStatus(err is not null ? "モデルの事前ロードに失敗: " + err
-            : builtin ? "モデル: " + model + "（Ollama を使わずにアプリの中で読みます）"
-            : loaded ? model + " を事前ロードしました"
-            : "モデル: " + model + "（ローカル以外のサーバーなので事前ロードはしません）");
+        _setStatus(err is not null ? Lang.T("モデルの事前ロードに失敗: ", "Model preload failed: ") + err
+            : builtin ? Lang.T("モデル: " + model + "（Ollama を使わずにアプリの中で読みます）", "Model: " + model.Replace("（内蔵）", " (built-in)") + " (runs built-in without Ollama)")
+            : loaded ? Lang.T(model + " を事前ロードしました", "Preloaded " + model)
+            : Lang.T("モデル: " + model + "（ローカル以外のサーバーなので事前ロードはしません）", "Model: " + model + " (remote server, so preload is skipped)"));
     }
 
     // ---------------- 前提チェック（_env_probe） ----------------
@@ -263,8 +263,8 @@ internal sealed partial class ThrowController
             string bm = TranslatePipeline.BuiltinOcrModelOf(cfg);
             if (!BuiltinOcr.ModelsPresent(bm))
             {
-                problem = "内蔵OCRのモデルが無い";
-                AppLog.Warning("前提チェック: 内蔵の OCR のモデルが無い（" + BuiltinOcr.DirOf(bm) + "）");
+                problem = Lang.T("内蔵OCRのモデルが無い", "Built-in OCR model missing");
+                AppLog.Warning(Lang.T("前提チェック: 内蔵の OCR のモデルが無い（" + BuiltinOcr.DirOf(bm) + "）", "Prerequisite check: built-in OCR model missing (" + BuiltinOcr.DirOf(bm) + ")"));
             }
             if (gen == _probeGen) Status.EnvProblem = problem;
             return;
@@ -273,12 +273,12 @@ internal sealed partial class ThrowController
         {
             var info = await OllamaClient.GetTagInfoAsync(OllamaClient.BaseOf(cfg));
             string model = ConfigStore.NodeToStr(cfg["model"]).Trim();
-            if (model.Length == 0) problem = "モデル未選択";
+            if (model.Length == 0) problem = Lang.T("モデル未選択", "No model selected");
             else if (!OllamaClient.ModelInstalled(model, info.Keys))
             {
-                problem = "モデル未導入";
-                AppLog.Warning("前提チェック: " + model + " は導入済み一覧にない（導入済み: " +
-                               (info.Count == 0 ? "0件" : string.Join(", ", info.Keys.OrderBy(k => k, StringComparer.Ordinal))) + "）。入れ方: ollama pull " + model);
+                problem = Lang.T("モデル未導入", "Model not installed");
+                AppLog.Warning(Lang.T("前提チェック: " + model + " は導入済み一覧にない（導入済み: ", "Prerequisite check: " + model + " is not in the installed list (installed: ") +
+                               (info.Count == 0 ? Lang.T("0件", "0") : string.Join(", ", info.Keys.OrderBy(k => k, StringComparer.Ordinal))) + Lang.T("）。入れ方: ollama pull ", "). Install with: ollama pull ") + model);
             }
             else
             {
@@ -291,17 +291,17 @@ internal sealed partial class ThrowController
                         : info.Keys.FirstOrDefault(n => n.Split(':')[0] == model) ?? model;
                     if (await OllamaClient.ModelHasVisionAsync(cfg, real) == false)
                     {
-                        problem = "vision非対応";
-                        AppLog.Warning("前提チェック: " + real + " はvision非対応");
+                        problem = Lang.T("vision非対応", "No vision support");
+                        AppLog.Warning(Lang.T("前提チェック: " + real + " はvision非対応", "Prerequisite check: " + real + " does not support vision"));
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            problem = "AIサーバー未起動";
-            AppLog.Warning("前提チェック: AIサーバーに疎通できない (" +
-                           (ConfigStore.SafeHost(OllamaClient.BaseOf(cfg)) ?? "(URL不正)") + "): " + ex.Message);
+            problem = Lang.T("AIサーバー未起動", "LLM server not running");
+            AppLog.Warning(Lang.T("前提チェック: AIサーバーに疎通できない (", "Prerequisite check: cannot reach the LLM server (") +
+                           (ConfigStore.SafeHost(OllamaClient.BaseOf(cfg)) ?? Lang.T("(URL不正)", "(invalid URL)")) + "): " + ex.Message);
         }
         if (gen == _probeGen) Status.EnvProblem = problem;
     }
@@ -341,7 +341,7 @@ internal sealed partial class ThrowController
         }
         catch (Exception ex)
         {
-            AppLog.Info("終了時のモデル降ろしは失敗（無視）: " + ex.Message);
+            AppLog.Info(Lang.T("終了時のモデル降ろしは失敗（無視）: ", "Unloading the model at exit failed (ignored): ") + ex.Message);
         }
     }
 }

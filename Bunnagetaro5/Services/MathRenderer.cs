@@ -198,7 +198,7 @@ public static class MathRenderer
                 tcs.TrySetResult(e.IsSuccess);
             };
             core.Navigate($"https://{Host}/index.html");
-            if (!await tcs.Task) throw new InvalidOperationException("index.html の読み込みに失敗 " + navErr + " dir=" + dir);
+            if (!await tcs.Task) throw new InvalidOperationException(Lang.T("index.html の読み込みに失敗 ", "failed to load index.html ") + navErr + " dir=" + dir);
             // Web フォントを読み終えるまで待つ（読み前に測ると式の幅がずれる）
             for (int i = 0; i < 100; i++)
             {
@@ -217,7 +217,7 @@ public static class MathRenderer
         catch (Exception ex)
         {
             _failed = true; Active = false;
-            AppLog.Error("math: WebView2 の立ち上げに失敗。WpfMath を使う", ex);
+            AppLog.Error(Lang.T("math: WebView2 の立ち上げに失敗。WpfMath を使う", "math: failed to start WebView2. Using WpfMath"), ex);
             AppLog.Info("env math_renderer=wpfmath (WebView2 init failed)");
         }
     }
@@ -308,8 +308,9 @@ public static class MathRenderer
                 {
                     string head = tex.Replace('\n', ' ');
                     if (head.Length > 60) head = head[..60];
-                    AppLog.Warning(string.Create(CultureInfo.InvariantCulture,
-                        $"math: 式が見えない窓に収まらず欠けた [{head}] 必要 {rect.W:F0}x{rect.H:F0} 窓 {rect.InnerW:F0}x{rect.InnerH:F0} 倍率 {scale:F2}"));
+                    AppLog.Warning(Lang.T(
+                        string.Create(CultureInfo.InvariantCulture, $"math: 式が見えない窓に収まらず欠けた [{head}] 必要 {rect.W:F0}x{rect.H:F0} 窓 {rect.InnerW:F0}x{rect.InnerH:F0} 倍率 {scale:F2}"),
+                        string.Create(CultureInfo.InvariantCulture, $"math: the formula did not fit in the hidden window and was clipped [{head}] needed {rect.W:F0}x{rect.H:F0} window {rect.InnerW:F0}x{rect.InnerH:F0} scale {scale:F2}")));
                     if (minScale > 0 && minScale < scale && rect.W > 0 && rect.H > 0)
                     {
                         // 届く倍率まで下げて1回だけ撮り直す（式の大きさは倍率に比例する）
@@ -320,7 +321,7 @@ public static class MathRenderer
                             var (st2, img2, _) = await RenderOnceAsync(tex, display, fg, bg, fontDip, s2);
                             if (st2 == Capture.Ok && img2 is not null)
                             {
-                                AppLog.Info(string.Create(CultureInfo.InvariantCulture, $"math: 倍率を {scale:F2} から {s2:F2} に下げて撮った"));
+                                AppLog.Info(Lang.T(string.Create(CultureInfo.InvariantCulture, $"math: 倍率を {scale:F2} から {s2:F2} に下げて撮った"), string.Create(CultureInfo.InvariantCulture, $"math: lowered the scale from {scale:F2} to {s2:F2} and captured")));
                                 Remember(Key(tex, display, fg, bg, fontDip, s2), img2);
                                 Remember(key, img2);   // 欠けてはいない（解像度が低いだけ）ので、元の倍率の問い合わせにも返す
                                 LastRenderMs = sw.Elapsed.TotalMilliseconds;
@@ -339,7 +340,7 @@ public static class MathRenderer
         }
         catch (Exception ex)
         {
-            AppLog.Warning("math: 描画に失敗: " + ex.Message);
+            AppLog.Warning(Lang.T("math: 描画に失敗: ", "math: rendering failed: ") + ex.Message);
             return null;
         }
         finally { Inflight.Remove(key); Interest.Remove(key); }
@@ -370,7 +371,7 @@ public static class MathRenderer
         }
         string head = tex.Replace('\n', ' ');
         if (head.Length > 60) head = head[..60];
-        AppLog.Warning("math: 画面の倍率が切り替わっている途中で、式を正しい大きさで撮れなかった [" + head + "]");
+        AppLog.Warning(Lang.T("math: 画面の倍率が切り替わっている途中で、式を正しい大きさで撮れなかった [", "math: the screen scale was changing, so the formula could not be captured at the right size [") + head + "]");
         return (Capture.Unstable, null, default);
     }
 
@@ -407,7 +408,7 @@ public static class MathRenderer
         {
             string head = tex.Replace('\n', ' ');
             if (head.Length > 60) head = head[..60];
-            AppLog.Info("math: KaTeX で描けない式 [" + head + "]: " + root.GetProperty("err").GetString());
+            AppLog.Info(Lang.T("math: KaTeX で描けない式 [", "math: formula KaTeX cannot render [") + head + "]: " + root.GetProperty("err").GetString());
             return (Capture.Failed, null, default);
         }
         double x = root.GetProperty("x").GetDouble(), y = root.GetProperty("y").GetDouble();
