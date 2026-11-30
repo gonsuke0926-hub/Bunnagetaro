@@ -31,6 +31,8 @@ Many things can be changed in Settings:
 - Choose whether to transcribe first and send text to the LLM, or send the image as is to a vision model (VLM)
 - Throw automatically when the screen stops changing, copy answers automatically, ask follow-up questions, minimize to the system tray, and more
 - Switch the display language (Auto / 日本語 / English; Auto follows the Windows language)
+- Install and delete Ollama models directly from Settings → "LLM connection"
+- Right-click formulas and tables in the answer panel to edit misread results directly
 
 ## Good for
 
@@ -55,28 +57,20 @@ Many things can be changed in Settings:
 
 ### 3. Download the models
 
-Search for `cmd` in the Start menu to open a command prompt, and pull the models for the presets you want.
+Open Settings → "LLM connection", and under **Models → Default models**, click **Install** next to the models for the presets you want (you can also delete them with **Delete** when you no longer need them).
 
-- **Translate** (PLaMo 3 Translate)
-  ```bat
-  ollama pull hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M
-  ```
-  - PLaMo 3 Translate also comes in larger 2B, 8B and 31B versions. If your PC (GPU memory) can handle it, a larger version usually translates better. Change the model name in the preset settings to use it.
+- **Translate** (`PLaMo 3 Translate 0.8B` / `2B, high accuracy`)
+  - `hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M` (default) / `hf.co/pfnet/plamo-3-translate-2b-GGUF:Q4_K_M`
+  - If your PC (GPU memory) can handle it, the 2B version (or larger 8B / 31B versions) usually translates better. After installing it, change the model name in the preset settings to use it.
   - PLaMo is released under the [PLaMo Community License](https://plamo.preferredai.jp/info/plamo-community-license-en). Personal and academic use is free. Commercial use (including use at work) requires registering with Preferred Networks first, and other conditions apply. Please read the license before downloading.
-- **Formula** (GLM-OCR)
-  ```bat
-  ollama pull glm-ocr
-  ```
-- **Table** (PaddleOCR-VL 1.6)
-  ```bat
-  ollama pull hf.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF
-  ```
+- **OCR / Formula** (`GLM-OCR`): `glm-ocr`
+- **Table** (`PaddleOCR-VL 1.6`): `hf.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF`
 
-To use other Ollama models (`gemma4`, `qwen3-vl`, etc.), change the model and the instructions in the preset settings.
+To install or delete other Ollama models (`gemma4`, `qwen3-vl`, etc.), turn on **Expert mode** in Settings to use **Other models** (you can also run `ollama pull` in a command prompt), and change both the model and the instructions in the preset settings.
 
-### 4. Check the connection and use it
+### 4. Start using it
 
-1. In Settings → "LLM connection", click "Test connection" and "Fetch models".
+1. Once the models are installed (the model list updates automatically; you can also click "Test connection" or "Fetch models" under Settings → "LLM connection" at any time), return to the main window.
 2. Click "Open capture window", place the frame over the area you want to read, and click "Throw" on the bar.
 
 ## Building from source
