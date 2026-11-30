@@ -1,4 +1,4 @@
-# スクショはローカルAIにぶん投げろ！ v1.5.0
+# スクショはローカルAIにぶん投げろ！ v1.6.0
 
 [English](README.md) | **日本語**
 
@@ -41,7 +41,7 @@
 
 ### 1. zip を展開して起動する
 
-1. `Bunnagetaro-v1.5.0-win-x64.zip` を右クリックし、「すべて展開」で任意のフォルダへ展開します。
+1. `Bunnagetaro-v1.6.0-win-x64.zip` を右クリックし、「すべて展開」で任意のフォルダへ展開します。
 2. 展開した中の `Bunnagetaro` フォルダを開き、`Bunnagetaro.exe` を起動します。
    - `Bunnagetaro.exe` だけを別の場所へ移動すると動作しません（同じフォルダの DLL や `Models` フォルダが必要です）。デスクトップなどから起動したい場合はショートカットを作成してください。
    - 初回起動時に Windows SmartScreen の警告が出た場合は、「詳細情報」→「実行」を選択してください。
@@ -62,6 +62,7 @@
   ollama pull hf.co/pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M
   ```
   - PLaMo 3 Translate には、より大きい 2B・8B・31B の版もあります。PC の性能（GPU のメモリ）に余裕があれば、大きい版の方が翻訳の質が上がることが多いです。使う時は、設定ページのプリセット欄でモデル名を変更してください。
+  - PLaMo は [PLaMo コミュニティライセンス](https://plamo.preferredai.jp/info/plamo-community-license-ja) で公開されています。個人・学術の利用は無料です。仕事など商業目的で使う時は、先に Preferred Networks への登録が要り、ほかにも条件があります。落とす前にライセンスを読んでください。
 - **数式**（GLM-OCR）
   ```bat
   ollama pull glm-ocr

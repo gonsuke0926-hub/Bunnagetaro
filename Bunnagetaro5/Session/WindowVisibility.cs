@@ -428,6 +428,7 @@ internal sealed class WindowVisibility : IDisposable
 
     private void OnCapDummyDragChanged(bool active)
     {
+        Views.EditSessions.PanelHiddenByDrag = active;   // 引いている間の「隠れた」では、直す窓をやめない
         var cap = _cap;
         var panel = _panel;
         if (cap is null || panel is null) return;

@@ -53,6 +53,7 @@ public sealed class SuckTests : IDisposable
         public void RequestStripShow() { }
         public void HideStripNow() { }
         public void HideStripFade(int ms = WindowMotion.PanelFadeMs, Action? onHidden = null) { }
+        public void AnswerEdited(string newText) { }
     }
 
     /// <summary>見えている本文で試す（画面の外に出した窓に載せる）。時計はテストが進める</summary>

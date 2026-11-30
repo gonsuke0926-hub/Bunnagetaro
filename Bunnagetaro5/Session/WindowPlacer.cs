@@ -46,6 +46,8 @@ internal sealed class WindowPlacer : IDisposable
         cap.LocationChanged += OnCapBoundsChanged;
         cap.SizeChanged += OnCapBoundsChanged;
         cap.Moving += OnCapMoving;
+        cap.Moving += Views.EditSessions.OnCaptureRect;   // 直す窓（モードレス）がキャプチャ窓に付いて動く
+        cap.LocationChanged += OnCapLocationForEdit;
         cap.IsVisibleChanged += OnChildVisibleChanged;
         if (bar is not null) bar.IsVisibleChanged += OnChildVisibleChanged;
         if (panel is not null) panel.IsVisibleChanged += OnChildVisibleChanged;
@@ -57,6 +59,7 @@ internal sealed class WindowPlacer : IDisposable
             if (capHwnd != IntPtr.Zero && Native.GetWindowRect(capHwnd, out var capRc))
             {
                 _lastCapRect = capRc;
+                Views.EditSessions.ResetCaptureRect(capRc);
                 cap.Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
                 {
                     if (_cap == cap && cap.IsVisible) RaiseAboveTaskbarPreservingOrder(cap);
@@ -72,6 +75,8 @@ internal sealed class WindowPlacer : IDisposable
             cap.LocationChanged -= OnCapBoundsChanged;
             cap.SizeChanged -= OnCapBoundsChanged;
             cap.Moving -= OnCapMoving;
+            cap.Moving -= Views.EditSessions.OnCaptureRect;
+            cap.LocationChanged -= OnCapLocationForEdit;
             cap.IsVisibleChanged -= OnChildVisibleChanged;
         }
         if (_bar is { } bar) bar.IsVisibleChanged -= OnChildVisibleChanged;
@@ -103,6 +108,14 @@ internal sealed class WindowPlacer : IDisposable
     private void OnCapBoundsChanged(object? sender, EventArgs e) => PlaceAll(null, syncStripVisibility: true);
 
     private void OnCapMoving(Native.RECT wr) => PlaceAll(wr, syncStripVisibility: false);
+
+    /// <summary>窓の位置が変わった（Moving を通らない動きも含む）。開いている直す窓へ、今の矩形を渡す</summary>
+    private void OnCapLocationForEdit(object? sender, EventArgs e)
+    {
+        if (sender is not Window w) return;
+        var h = RootHwnd(w);
+        if (h != IntPtr.Zero && Native.GetWindowRect(h, out var r)) Views.EditSessions.OnCaptureRect(r);
+    }
 
     /// <summary>出した時（置き場所が前と同じでも）、タスクバーに重なっていたら描画タイミングで手前へ出す</summary>
     private void OnChildVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)

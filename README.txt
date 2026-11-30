@@ -1,4 +1,4 @@
-﻿Throw screenshots at local LLMs! v1.5.0
+﻿Throw screenshots at local LLMs! v1.6.0
 =======================================
 
 (日本語の説明は README.ja.txt にあります)
@@ -45,7 +45,7 @@ Anything on your screen works: games, PDFs, videos, web pages, other apps.
 ■ Getting started
 
   1. Unzip and run
-     - Right-click the downloaded zip (Bunnagetaro-v1.5.0-win-x64.zip) and choose
+     - Right-click the downloaded zip (Bunnagetaro-v1.6.0-win-x64.zip) and choose
        "Extract All" to extract it anywhere.
      - Open the extracted Bunnagetaro folder and run Bunnagetaro.exe.
        * Moving only the exe somewhere else won't work (it needs the DLLs and the Models folder).
@@ -66,6 +66,11 @@ Anything on your screen works: games, PDFs, videos, web pages, other apps.
        * PLaMo 3 Translate also comes in larger 2B, 8B and 31B versions. If your PC
          (GPU memory) can handle it, a larger version usually translates better.
          Change the model name in the preset settings to use it.
+       * PLaMo is released under the PLaMo Community License. Personal and
+         academic use is free. Commercial use (including use at work) requires
+         registering with Preferred Networks first, and other conditions apply.
+         Please read the license before downloading:
+         https://plamo.preferredai.jp/info/plamo-community-license-en
      - Formula (GLM-OCR)
          ollama pull glm-ocr
      - Table (PaddleOCR-VL 1.6)

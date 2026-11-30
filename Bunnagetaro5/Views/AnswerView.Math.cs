@@ -36,11 +36,119 @@ public partial class AnswerView
         bool display = seg.Kind == MathSegKind.Display;
         var (fg, font, scale) = MathParams();
         if (MathRenderer.TryGetCached(seg.Tex, display, fg, null, font, scale, out var img))
-            return img is null ? new Run(seg.Raw) : MakeImageInline(img, seg);
+            return img is null ? MakeBrokenInline(seg, display) : MakeImageInline(img, seg);
         var run = new Run(seg.Raw);
         _ = RenderAndSwap(run, seg, display, fg, font, scale, _docCts.Token);
         return run;
     }
+
+    // ---------------- 描けなかった式（赤い波線・右クリックで直せる） ----------------
+
+    private static TextDecorationCollection? _wavy;
+
+    /// <summary>描けずに文字のまま出ている式の下に引く赤い波線。文字の下に、幅6・高さ3画素の「山」を並べた絵を線の模様にした
+    /// 太さ3画素の下線（TextDecoration の Pen に DrawingBrush のタイルを使う）</summary>
+    internal static TextDecorationCollection RedWavyUnderline
+    {
+        get
+        {
+            if (_wavy is not null) return _wavy;
+            var red = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35));
+            red.Freeze();
+            var pen = new Pen(red, 1);
+            pen.Freeze();
+            var wave = new PathGeometry(new[]
+            {
+                new PathFigure(new Point(0, 2.5), new PathSegment[]
+                {
+                    new LineSegment(new Point(1.5, 0.5), true),
+                    new LineSegment(new Point(3, 2.5), true),
+                    new LineSegment(new Point(4.5, 0.5), true),
+                    new LineSegment(new Point(6, 2.5), true),
+                }, false),
+            });
+            wave.Freeze();
+            var tile = new DrawingBrush(new GeometryDrawing(null, pen, wave))
+            {
+                TileMode = TileMode.Tile,
+                Viewbox = new Rect(0, 0, 6, 3), ViewboxUnits = BrushMappingMode.Absolute,
+                Viewport = new Rect(0, 0, 6, 3), ViewportUnits = BrushMappingMode.Absolute,
+            };
+            tile.Freeze();
+            var wpen = new Pen(tile, 3);
+            wpen.Freeze();
+            var deco = new TextDecoration(TextDecorationLocation.Underline, wpen, 0, TextDecorationUnit.FontRecommended, TextDecorationUnit.Pixel);
+            deco.Freeze();
+            var c = new TextDecorationCollection { deco };
+            c.Freeze();
+            return _wavy = c;
+        }
+    }
+
+    /// <summary>描けずに原文字のまま出す式の Run（赤い波線と、右クリックの「LaTeXでコピー」「直す…」を付ける）</summary>
+    private Run MakeBrokenRun(string raw)
+    {
+        var run = new Run(raw);
+        MarkBroken(run, raw);
+        return run;
+    }
+
+    /// <summary>原文字のまま出ている式の Run を「描けなかった式」にする（波線・右クリック）</summary>
+    private void MarkBroken(Run run, string raw)
+    {
+        run.TextDecorations = RedWavyUnderline;
+        run.ContextMenu = BrokenMenu(run, raw);
+    }
+
+    /// <summary>描けなかった式の右クリックメニュー（「LaTeXでコピー」「直す…」）。el は直す時に式を探す目印（Run か BrokenMathSpan）</summary>
+    private ContextMenu BrokenMenu(TextElement el, string raw)
+    {
+        var miTex = new MenuItem { Header = Lang.T("LaTeXでコピー", "Copy as LaTeX") };
+        miTex.Click += (_, _) => CopyText(FormulaCopyText(raw));
+        var menu = new ContextMenu();
+        menu.Items.Add(miTex);
+        menu.Items.Add(MakeEditFormulaItem(menu, el, raw));
+        return menu;
+    }
+
+    /// <summary>KaTeX が描けなかった式の、まちがいの所（原文字 raw の頭から数えた位置と文字数）。
+    /// KaTeX が場所を言わない・tex が raw の中にそのまま無い（\tag の置き換えでずれた）時は null（式全体に波線を引く）。
+    /// 場所が式の最後（中身の外）を指す時は、中身の最後の1文字</summary>
+    internal static (int Start, int Length)? BrokenRange(string raw, string tex, bool display)
+    {
+        if (tex.Length == 0 || MathRenderer.ErrorFor(tex, display) is not { } err) return null;
+        var (_, st, len) = MathRenderer.ParseKatexError(err);
+        if (st is not int s || s < 0) return null;
+        int open = AnswerEdit.SplitDelims(raw) is { } d ? d.Open.Length : 0;
+        int idx = raw.IndexOf(tex, open, StringComparison.Ordinal);
+        if (idx < 0) return null;
+        if (s >= tex.Length) return (idx + tex.Length - 1, 1);
+        return (idx + s, Math.Clamp(len, 1, tex.Length - s));
+    }
+
+    /// <summary>描けなかった式を、まちがいの所だけ波線にした BrokenMathSpan にする。場所が分からなければ null</summary>
+    private BrokenMathSpan? MakeBrokenSpan(string raw, string tex, bool display)
+    {
+        if (BrokenRange(raw, tex, display) is not var (a, l)) return null;
+        var span = new BrokenMathSpan(raw);
+        var menu = BrokenMenu(span, raw);
+        span.ContextMenu = menu;
+        void Add(string s, bool wavy)
+        {
+            if (s.Length == 0) return;
+            var r = new Run(s) { ContextMenu = menu };
+            if (wavy) r.TextDecorations = RedWavyUnderline;
+            span.Inlines.Add(r);
+        }
+        Add(raw[..a], false);
+        Add(raw.Substring(a, l), true);
+        Add(raw[(a + l)..], false);
+        return span;
+    }
+
+    /// <summary>描けなかった式（KaTeX）: まちがいの所が分かればそこだけ波線の Span、分からなければ式全体に波線の Run</summary>
+    private Inline MakeBrokenInline(MathSeg seg, bool display) =>
+        (Inline?)MakeBrokenSpan(seg.Raw, seg.Tex, display) ?? MakeBrokenRun(seg.Raw);
 
     private async Task RenderAndSwap(Run run, MathSeg seg, bool display, Color fg, double font, double scale, CancellationToken ct)
     {
@@ -48,7 +156,22 @@ public partial class AnswerView
         try { img = await MathRenderer.RenderAsync(seg.Tex, display, fg, null, font, scale, scale / DisplaySuperSample, ct); }
         catch (Exception ex) { AppLog.Warning(Lang.T("math: 式の差し替えに失敗: ", "math: failed to swap in the formula: ") + ex.Message); return; }
         if (ct.IsCancellationRequested) return;   // 組み直された・使い回された
-        if (img is null || run.Parent is not Paragraph p) return;   // 描けない／もう文書から外れた
+        if (img is null)
+        {
+            // KaTeX が通さなかった式（理由が残っている）は、文字のまま赤い波線を引く。窓に収まらない等の失敗は何もしない
+            if (run.Parent is not null && MathRenderer.ErrorFor(seg.Tex, display) is not null)
+            {
+                var inlines = run.Parent switch { Paragraph pp => pp.Inlines, Span sp => sp.Inlines, _ => null };
+                if (inlines is not null && MakeBrokenSpan(seg.Raw, seg.Tex, display) is { } span)
+                {
+                    inlines.InsertBefore(run, span);
+                    inlines.Remove(run);
+                }
+                else MarkBroken(run, seg.Raw);
+            }
+            return;
+        }
+        if (run.Parent is not Paragraph p) return;   // もう文書から外れた
         bool wasBottom = AtBottom();
         var ui = MakeImageInline(img, seg);
         p.Inlines.InsertBefore(run, ui);
@@ -190,7 +313,7 @@ public partial class AnswerView
             // 直後のつっかえ棒で行の下を広げる）。余白は下の ApplyFit で付ける
         };
         RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.HighQuality);
-        im.ContextMenu = BuildKatexMenu(seg);
+        im.ContextMenu = BuildKatexMenu(seg, im);
         var nat = new NatSize { W = img.W, H = img.H, MarginBottom = display ? 0 : -Math.Max(0, img.H - img.Base) };
         _natSizes.Add(im, nat);
         _mathImgs.Add(new WeakReference<SnapImage>(im));
@@ -199,7 +322,7 @@ public partial class AnswerView
     }
 
     /// <summary>式の右クリックメニュー（KaTeX版）。画像でコピーは3倍の解像度で撮り直し、黒い文字・透明な地</summary>
-    private ContextMenu BuildKatexMenu(MathSeg seg)
+    private ContextMenu BuildKatexMenu(MathSeg seg, FrameworkElement el)
     {
         var miTex = new MenuItem { Header = Lang.T("LaTeXでコピー", "Copy as LaTeX") };
         miTex.Click += (_, _) => CopyText(FormulaCopyText(seg.Raw));
@@ -208,6 +331,7 @@ public partial class AnswerView
         var menu = new ContextMenu();
         menu.Items.Add(miTex);
         menu.Items.Add(miImg);
+        menu.Items.Add(MakeEditFormulaItem(menu, el, seg.Raw));
         return menu;
     }
 
@@ -263,6 +387,7 @@ public partial class AnswerView
         var menu = new ContextMenu();
         menu.Items.Add(miTex);
         menu.Items.Add(miImg);
+        menu.Items.Add(MakeEditFormulaItem(menu, fc, raw));
         return menu;
     }
 
@@ -372,4 +497,12 @@ public partial class AnswerView
         else if (_convertMarkdown) MdRender(_mdText, _segs);
         else BuildMathDoc();
     }
+}
+
+/// <summary>KaTeX が描けなかった式（原文字 Raw）を、まちがいの所だけ赤い波線にして出す入れ物。
+/// 中の Run は「前・まちがい・後ろ」で、どこを右クリックしても同じメニュー（直す時はこの Span を1つの式として数える）</summary>
+internal sealed class BrokenMathSpan : Span
+{
+    internal string Raw { get; }
+    internal BrokenMathSpan(string raw) { Raw = raw; }
 }

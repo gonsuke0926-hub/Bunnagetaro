@@ -92,6 +92,11 @@ public partial class AnswerView : UserControl
         FollowRightMargin = followRightMargin;
         BuildLayout();
         _thinkSv.MaxHeight = thinkMaxHeight;
+        // 解答欄が隠れた・閉じた時は、直している窓をやめて元の答えへ戻す（ただしキャプチャ窓を引いている間の一時的な隠れは除く）
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false && _editSession is not null && !EditSessions.PanelHiddenByDrag) AbortEdit(true);
+        };
     }
 
     // ---------------- ログ用 ----------------
@@ -125,6 +130,7 @@ public partial class AnswerView : UserControl
         public void RequestStripShow() { }
         public void HideStripNow() { }
         public void HideStripFade(int ms = WindowMotion.PanelFadeMs, Action? onHidden = null) { }
+        public void AnswerEdited(string newText) { }
     }
 
     private bool _logMode;
@@ -194,6 +200,7 @@ public partial class AnswerView : UserControl
         _convertHtmlTable = st.ConvertHtmlTable;
         _convertLatexMath = st.ConvertLatexMath;
         _convertMarkdown = st.ConvertMarkdown;
+        _allowEdit = st.AllowEditAnswer;
         _body.FontSize = st.FontSize;
         _paraSpacingPx = st.ParaMarginPx;
         _displayMathMarginPx = st.DisplayMathMarginPx;
@@ -205,6 +212,7 @@ public partial class AnswerView : UserControl
     {
         if (!_logMode) return;
         if (LogStyle is { } st && !ReferenceEquals(st, _logStyleApplied)) ApplyLogStyle(st);
+        AbortEdit(false);
         _model = text;
         _target = text;
         ReplaceDoc(text);   // 前のカードの式・順番待ちはここで外れる（NewDocGen）
@@ -424,6 +432,7 @@ public partial class AnswerView : UserControl
         menu.Items.Add(miSel);
         menu.Items.Add(miAll);
         menu.Opened += (_, _) => miSel.IsEnabled = SelectedText().Length > 0;
+        AddTableEditItem(menu);
         _body.ContextMenu = menu;
     }
 
@@ -443,6 +452,7 @@ public partial class AnswerView : UserControl
         _convertHtmlTable = st.ConvertHtmlTable;
         _convertLatexMath = st.ConvertLatexMath;
         _convertMarkdown = st.ConvertMarkdown;
+        _allowEdit = st.AllowEditAnswer;
         if (!_logMode && !_layoutItemMode)
             _followRow.Visibility = st.ShowFollowRow ? Visibility.Visible : Visibility.Collapsed;
         Color bgc = ColorOf(st.Bg, 0x20, 0x20, 0x20);
@@ -536,6 +546,7 @@ public partial class AnswerView : UserControl
     /// <summary>新しいぶん投げの開始。本文・思考を空にして上から</summary>
     public void ResetRun()
     {
+        AbortEdit(false);   // 新しいぶん投げ: 直している窓はやめる（解答欄はこの後空になる）
         StopSuck();
         _target = "";
         _rate.Reset();
@@ -561,6 +572,7 @@ public partial class AnswerView : UserControl
     /// <summary>答えの文を今の文にする。行の後ろの英文が外れた所は、画面では吸い込ませながら消す</summary>
     private void SetTarget(string next)
     {
+        AbortEdit(false);   // 答えが入れ替わる: 直している窓はやめる（新しい答えをそのまま見せる）
         long now = WindowMotion.Clock();
         if (!_logMode && !_layoutItemMode && IsVisible)
         {
@@ -713,6 +725,7 @@ public partial class AnswerView : UserControl
     /// <summary>本文だけを空にする（案内を下ろす時。思考欄などは触らない）</summary>
     public void ClearBody()
     {
+        AbortEdit(false);
         WindowMotion.Cancel(_ghosts);
         _ghosts.Clear();
         _tablesAfterSuck = false;
@@ -987,7 +1000,7 @@ public partial class AnswerView : UserControl
                         doc.Blocks.Add(curPara);
                         _needNewPara = false;
                     }
-                    curPara.Inlines.Add(new Run(seg.Raw));   // 表示できない式は元の文字のまま
+                    curPara.Inlines.Add(MakeBrokenRun(seg.Raw));   // 表示できない式は元の文字のまま（赤い波線・直せる）
                     continue;
                 }
                 item = new InlineUIContainer(fc);

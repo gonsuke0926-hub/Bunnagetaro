@@ -123,7 +123,7 @@ public partial class AnswerView
                 var seg = segs[idx];
                 var item = MdMathItem(seg);
                 var dp = new Paragraph { TextAlignment = TextAlignment.Center, Tag = DisplayMathTag };
-                dp.Inlines.Add(item ?? new Run(seg.Raw));
+                dp.Inlines.Add(item ?? MakeBrokenRun(seg.Raw));
                 doc.Blocks.Add(dp);
                 made.Add(dp);
                 break;
@@ -202,7 +202,7 @@ public partial class AnswerView
                 var seg = segs[sp.Math];
                 var inlineSeg = seg.Kind == MathSegKind.Display ? seg with { Kind = MathSegKind.Inline } : seg;
                 var item = MdMathItem(inlineSeg);
-                if (item is null) { p.Inlines.Add(new Run(seg.Raw)); continue; }
+                if (item is null) { p.Inlines.Add(MakeBrokenRun(seg.Raw)); continue; }
                 p.Inlines.Add(item);
                 if (MathRenderer.Active)
                 {

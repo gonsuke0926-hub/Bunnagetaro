@@ -71,6 +71,19 @@ internal sealed partial class ThrowController
     /// <summary>直前に撮って黒チェックを通った写真（追加の問いで「画像も」OFFの時の
     /// 使い回し。フリーズ済みBitmapSourceなので裏⇄UIの受け渡しは安全）</summary>
     private BitmapSource? _lastImg;
+    /// <summary>いま出している答えのログの条目（確定した時だけ。失敗・中断・新しいぶん投げで外れる）</summary>
+    private JsonObject? _answerEntry;
+
+    /// <summary>解答欄で式・表を直した。ログのその答えの条目も直した文に書き換えて、ログのカードを描き直す。
+    /// 追加の問いが対にする答えも直した文にする。ぶん投げ中は新しい答えが流れているので何もしない</summary>
+    internal void OnAnswerEdited(string newText)
+    {
+        if (Status.Busy || _answerEntry is null) return;
+        if (!_store.SetEditedText(_answerEntry, newText)) return;
+        _answerText = newText;
+        _logPage.RefreshOrAppend(_answerEntry);
+    }
+
 
     public ThrowController(ConfigStore cfg, LogStore store, Pages.LogPage logPage, StatusModel status,
                            IThrowOps ops, Action<string> setStatus, Dispatcher dispatcher)
@@ -431,6 +444,7 @@ internal sealed partial class ThrowController
                     {
                         _logPage.RefreshOrAppend(entry!);
                         _answerText = "";   // 失敗時は問いの対手を空へ戻す（drainと同じ）
+                        _answerEntry = null;
                         _setStatus(Lang.T("ぶん投げ失敗: ", "Failed: ") + empty);
                         _ops.HideAnswers();
                     });
@@ -445,6 +459,7 @@ internal sealed partial class ThrowController
                     // 追加の問いが対にする答えは、枠に見えている文字ではなく
                     // ここで確定したもの
                     _answerText = text;
+                    _answerEntry = entry;
                     // 正常完了時の仕上げは今の place 側の窓へ。窓を作り直されていた時は
                     // 古いstreamの完成をどちらにも出さない
                     if (ReferenceEquals(_ops.Capture, capRef))
@@ -499,6 +514,7 @@ internal sealed partial class ThrowController
                 {
                     _logPage.RefreshOrAppend(entry);
                     _answerText = "";   // やめた答えは問いの対手にしない
+                    _answerEntry = null;
                     _setStatus(Lang.T("中断しました", "Cancelled"));
                     _ops.HideAnswers();
                 });
@@ -560,6 +576,7 @@ internal sealed partial class ThrowController
             {
                 _logPage.RefreshOrAppend(entry);
                 _answerText = "";   // 失敗時は問いの対手を空へ戻す（drainと同じ）
+                _answerEntry = null;
                 _setStatus(Lang.T("ぶん投げ失敗: ", "Failed: ") + (msg.Length > 60 ? msg[..60] : msg));
                 _ops.HideAnswers();
             });

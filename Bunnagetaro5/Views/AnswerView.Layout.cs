@@ -95,6 +95,7 @@ public partial class AnswerView
     internal void InitLayoutItem(AnswerView parent)
     {
         _layoutItemMode = true;
+        _layoutParent = parent;
         LayoutAllowed = false;
         _thinkSep.Visibility = Visibility.Collapsed;
         _thinkSv.Visibility = Visibility.Collapsed;
@@ -123,6 +124,7 @@ public partial class AnswerView
         menu.Items.Add(miOne);
         menu.Items.Add(miAll);
         menu.Opened += (_, _) => miSel.IsEnabled = SelectedText().Length > 0;
+        AddTableEditItem(menu);
         _body.ContextMenu = menu;
     }
 

@@ -88,6 +88,7 @@ public partial class SettingsPage
         }
         finally { _filling = false; }
         UpdateScope();
+        UpdateRecRows();
     }
 
     private void UpdateScope()
@@ -125,6 +126,7 @@ public partial class SettingsPage
         _latexChk.IsChecked = src["convert_latex_math"] is not JsonValue c3 || c3.GetValueKind() != JsonValueKind.False;
         _mdChk.IsChecked = src["convert_markdown"] is not JsonValue c5 || c5.GetValueKind() != JsonValueKind.False;
         _followChk.IsChecked = src["show_follow_row"] is JsonValue c4 && c4.GetValueKind() == JsonValueKind.True;   // 既定 OFF
+        _editChk.IsChecked = src["allow_edit_answer"] is not JsonValue c6 || c6.GetValueKind() != JsonValueKind.False;
         string think = S(src["ollama_think"]);
         int ti = Array.FindIndex(ThinkChoices, c => c.Val == think);
         _thinkCb.SelectedIndex = ti < 0 ? 0 : ti;
@@ -286,6 +288,7 @@ public partial class SettingsPage
             CommitGenBool("convert_latex_math", _latexChk.IsChecked == true);
             CommitGenBool("convert_markdown", _mdChk.IsChecked == true);
             CommitGenBool("show_follow_row", _followChk.IsChecked == true);
+            CommitGenBool("allow_edit_answer", _editChk.IsChecked == true);
             foreach (var n in _genNums) n.Commit(this);
         }
     }
@@ -368,6 +371,7 @@ public partial class SettingsPage
             }
             finally { _filling = false; }
         }
+        UpdateRecRows();
         return true;
     }
 
@@ -391,12 +395,12 @@ public partial class SettingsPage
             tb.SelectAll();
     }
 
-    private bool Confirm(string message)
+    private bool Confirm(string message, string? title = null, bool whenNoWindow = true)
     {
         if (ConfirmOverride is not null) return ConfirmOverride(message);
         if (Window.GetWindow(this) is Window w)
-            return MessageBox.Show(w, message, Lang.T("プリセットを消す", "Delete preset"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
-        return true;
+            return MessageBox.Show(w, message, title ?? Lang.T("プリセットを消す", "Delete preset"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return whenNoWindow;
     }
 
     private void DelPreset_Click()

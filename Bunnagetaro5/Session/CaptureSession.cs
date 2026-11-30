@@ -41,6 +41,8 @@ internal interface IAnswerHost
     void RequestStripShow();
     void HideStripNow();
     void HideStripFade(int ms = WindowMotion.PanelFadeMs, Action? onHidden = null);
+    /// <summary>解答欄で式・表を直した。直した答えの全文（ログの条目も書き換える）</summary>
+    void AnswerEdited(string newText);
 }
 
 /// <summary>バー・設定ページの橋（設定ページが実装する）。バーの操作が設定ページの書きかけとぶつからないように</summary>
@@ -178,6 +180,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
             case nameof(AppSettings.ConvertLatexMath):
             case nameof(AppSettings.ConvertMarkdown):
             case nameof(AppSettings.ShowFollowRow):
+            case nameof(AppSettings.AllowEditAnswer):
             case nameof(AppSettings.PromptActive):
             case nameof(AppSettings.Prompt):
             case nameof(AppSettings.Prompts):
@@ -423,6 +426,7 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
     void IAnswerHost.RequestStripShow() => _vis.RequestStripShow();
     void IAnswerHost.HideStripNow() => _vis.HideStripNow();
     void IAnswerHost.HideStripFade(int ms, Action? onHidden) => _vis.HideStripFade(ms, onHidden);
+    void IAnswerHost.AnswerEdited(string newText) => Throw.OnAnswerEdited(newText);
 
 
     // ---------------- ぶん投げが頼む窓・解答欄（IThrowOps） ----------------

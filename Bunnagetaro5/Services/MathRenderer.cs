@@ -48,6 +48,41 @@ public static class MathRenderer
     internal static int SkippedCancelled { get; private set; }
     private const int CacheMax = 600;
 
+    /// <summary>KaTeX が通さなかった式の、KaTeX の言う理由（式の中身＋表示の種類ごとに最後の1つ。キャッシュとは別。
+    /// 描けた時は消す）。直す窓・描けない式の波線の理由に使う</summary>
+    private static readonly Dictionary<string, string> Errors = new();
+    private const int ErrorsMax = 300;
+
+    private static string ErrKey(string tex, bool display) => (display ? "D|" : "I|") + tex;
+
+    /// <summary>KaTeX が tex を通さなかった時の理由（英語の文のまま。例 "KaTeX parse error: Undefined control sequence: \foo at position 1: ..."）。
+    /// 通した式・まだ描いていない式は null</summary>
+    internal static string? ErrorFor(string tex, bool display) =>
+        Errors.TryGetValue(ErrKey(tex, display), out var e) ? e : null;
+
+    private static void RememberError(string tex, bool display, string? err)
+    {
+        string k = ErrKey(tex, display);
+        if (err is null) { Errors.Remove(k); return; }
+        if (Errors.Count >= ErrorsMax) Errors.Clear();
+        Errors[k] = err;
+    }
+
+    /// <summary>KaTeX の理由の文を、見せる理由（先頭の "KaTeX parse error: " と、場所の後ろの「: 文脈（下線付き）」を除いた文）と
+    /// 場所（式の頭から数えて 0 始まりの位置と、下線が付いた文字数）に分ける。場所が読めなければ Start は null</summary>
+    internal static (string Reason, int? Start, int Length) ParseKatexError(string err)
+    {
+        string t = err.Trim();
+        const string head = "KaTeX parse error: ";
+        if (t.StartsWith(head, StringComparison.Ordinal)) t = t[head.Length..];
+        var m = System.Text.RegularExpressions.Regex.Match(t, @"^(?<r>.*? at position (?<n>\d+))(?::(?<ctx>.*))?$",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        if (!m.Success) return (t, null, 0);
+        int n = int.TryParse(m.Groups["n"].Value, out var v) ? v : 0;
+        int len = m.Groups["ctx"].Value.Count(c => c == '̲');
+        return (m.Groups["r"].Value, n >= 1 ? n - 1 : null, len);
+    }
+
     /// <summary>起動時に1回だけ判定。ランタイムがあり、まだ壊れていない間 true（Start 前は false）</summary>
     public static bool Active { get; private set; }
 
@@ -102,7 +137,7 @@ public static class MathRenderer
         try { _win?.Close(); } catch { }
         _win = null; _wv = null; _init = null; _ready = false; _failed = false; Active = false;
         StartupMs = -1;
-        Cache.Clear(); CacheOrder.Clear(); Inflight.Clear(); TooBig.Clear();
+        Cache.Clear(); CacheOrder.Clear(); Inflight.Clear(); TooBig.Clear(); Errors.Clear();
         Gate = new SemaphoreSlim(1, 1);
         if (pid == 0 || waitMs <= 0) return true;
         try
@@ -408,9 +443,12 @@ public static class MathRenderer
         {
             string head = tex.Replace('\n', ' ');
             if (head.Length > 60) head = head[..60];
-            AppLog.Info(Lang.T("math: KaTeX で描けない式 [", "math: formula KaTeX cannot render [") + head + "]: " + root.GetProperty("err").GetString());
+            string errText = root.GetProperty("err").GetString() ?? "";
+            RememberError(tex, display, errText);
+            AppLog.Info(Lang.T("math: KaTeX で描けない式 [", "math: formula KaTeX cannot render [") + head + "]: " + errText);
             return (Capture.Failed, null, default);
         }
+        RememberError(tex, display, null);
         double x = root.GetProperty("x").GetDouble(), y = root.GetProperty("y").GetDouble();
         double w = root.GetProperty("w").GetDouble(), h = root.GetProperty("h").GetDouble();
         double baseY = root.GetProperty("base").GetDouble();

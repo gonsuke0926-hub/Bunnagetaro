@@ -25,6 +25,7 @@ public partial class SettingsPage
     private CheckBox _latexChk = null!;
     private CheckBox _mdChk = null!;
     private CheckBox _followChk = null!;
+    private CheckBox _editChk = null!;
     private DispatcherTimer? _instrTimer;
     // ================= プリセット＋処理の流れ＋出力 =================
 
@@ -142,10 +143,12 @@ public partial class SettingsPage
         _latexChk = MakePresetBoolSwitch("ConvertLatexChk", "convert_latex_math");
         _mdChk = MakePresetBoolSwitch("ConvertMarkdownChk", "convert_markdown");
         _followChk = MakePresetBoolSwitch("ShowFollowChk", "show_follow_row");
+        _editChk = MakePresetBoolSwitch("EditAnswerChk", "allow_edit_answer");
         var otslRow = new SettingRow(Lang.T("OTSL の変換", "OTSL conversion"), Lang.T("OTSL（<fcel> 等）を HTML の表へ変換します", "Converts OTSL (<fcel> etc.) to HTML tables"), _otslChk);
         var htmlRow = new SettingRow(Lang.T("HTML の表の変換", "HTML table rendering"), Lang.T("HTML の <table> を表として描画します", "Renders HTML <table> as a table"), _htmlChk);
         var latexRow = new SettingRow(Lang.T("LaTeX 数式の変換", "LaTeX math rendering"), Lang.T("$...$ などを数式として描画します", "Renders $...$ etc. as math"), _latexChk);
         var mdRow = new SettingRow(Lang.T("Markdown の変換", "Markdown rendering"), Lang.T("**太字**・# 見出し・- 箇条書き・コード・| 表 | などを見た目にして表示します", "Renders **bold**, # headings, - lists, code, | tables | and more"), _mdChk);
+        var editRow = new SettingRow(Lang.T("式・表を直せるようにする", "Allow editing formulas and tables"), Lang.T("右クリックの「直す」で、読み間違えた式や表を直せます", "Fix misread formulas and tables with Edit… in the right-click menu"), _editChk);
         var followRow = new SettingRow(Lang.T("「たずねる」欄", "Follow-up box"), Lang.T("外の解答欄に追加の質問欄を出します", "Shows a follow-up question box in the outer answer window"), _followChk);
 
         _thinkCb = new ComboBox { Width = 180, Name = "ThinkCombo" };
@@ -174,6 +177,8 @@ public partial class SettingsPage
         outExp.Children.Add(latexRow.AsGrouped());
         outExp.Children.Add(MakeDivider());
         outExp.Children.Add(mdRow.AsGrouped());
+        outExp.Children.Add(MakeDivider());
+        outExp.Children.Add(editRow.AsGrouped());
         outExp.Children.Add(MakeDivider());
         outExp.Children.Add(followRow.AsGrouped());
 

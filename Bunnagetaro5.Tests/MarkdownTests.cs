@@ -219,6 +219,7 @@ public sealed class MarkdownTests : IDisposable
         public void RequestStripShow() { }
         public void HideStripNow() { }
         public void HideStripFade(int ms = WindowMotion.PanelFadeMs, Action? onHidden = null) { }
+        public void AnswerEdited(string newText) { }
     }
 
     private static void EnsureApp()

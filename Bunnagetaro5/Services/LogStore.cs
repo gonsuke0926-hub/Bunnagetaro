@@ -277,6 +277,21 @@ public sealed class LogStore
         ArchiveMeta(entrySnapshot);
     }
 
+    /// <summary>確定済みの条目の答えを、人が直した文に書き換える（text を新しい文に、edited=true を付けて entries.json へ書く）。
+    /// 撮影の記録（shots のメタ）はモデルが返した元の文のまま残す。確定前（pending）・条目が無い時は false</summary>
+    public bool SetEditedText(JsonObject entry, string text)
+    {
+        lock (_lock)
+        {
+            JsonNode? p = entry["pending"];
+            if (p is not null && p.GetValueKind() != JsonValueKind.False) return false;
+            entry["text"] = text;
+            entry["edited"] = true;
+            DumpLocked();
+        }
+        return true;
+    }
+
     private static string NewId() => Guid.NewGuid().ToString("N")[..12];
 
     private static string NowStamp() =>

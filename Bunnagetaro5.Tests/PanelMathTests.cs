@@ -418,9 +418,10 @@ public class PanelMathTests : IDisposable
             Assert.Equal("$$x^2 + y^2$$", fc.Tag as string);
             var cm = fc.ContextMenu;
             Assert.NotNull(cm);
-            Assert.Equal(2, cm!.Items.Count);
+            Assert.Equal(3, cm!.Items.Count);   // LaTeXでコピー・画像でコピー・直す…（修正J155）
             Assert.Equal("LaTeXでコピー", ((MenuItem)cm.Items[0]).Header);
             Assert.Equal("画像でコピー", ((MenuItem)cm.Items[1]).Header);
+            Assert.Equal("直す…", ((MenuItem)cm.Items[2]).Header);
             try { Clipboard.Clear(); } catch { }
             ((MenuItem)cm.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert.True(Clipboard.ContainsText());

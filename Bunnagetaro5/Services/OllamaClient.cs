@@ -150,6 +150,158 @@ public static class OllamaClient
         return parts.Count == 0 ? Lang.T("なし", "none") : string.Join(", ", parts);
     }
 
+    // ---- モデルを入れる・消す（/api/pull・/api/delete） ----
+
+    /// <summary>入れている途中で、次の1行を待つ上限（10分）。全体の時間切れは付けない（数GBになるので「やめる」で止める）。</summary>
+    public const int PullIdleTimeoutSec = 600;
+
+    /// <summary>入れている途中の進み具合。Fraction は全部の層を足した割合（0〜1）で、大きさが分かるまでは null。</summary>
+    public sealed record PullProgress(string Status, long Completed, long Total, double? Fraction);
+
+    /// <summary>進み具合を1行の文にする。例: ダウンロード中 1.2 / 5.3 GB（23%）</summary>
+    public static string FormatPull(PullProgress p)
+    {
+        var st = (p.Status ?? "").ToLowerInvariant();
+        if (st == "success") return Lang.T("完了", "Done");
+        if (st.StartsWith("pulling manifest")) return Lang.T("manifest 取得中", "Fetching manifest");
+        if (st.StartsWith("verifying")) return Lang.T("確かめ中", "Verifying");
+        if (st.StartsWith("writing")) return Lang.T("書き込み中", "Writing");
+        if (st.StartsWith("pulling") && p.Total > 0)
+        {
+            string a = (p.Completed / Math.Pow(1024, 3)).ToString("F1", CultureInfo.InvariantCulture);
+            string b = (p.Total / Math.Pow(1024, 3)).ToString("F1", CultureInfo.InvariantCulture);
+            int pct = (int)Math.Round((p.Fraction ?? 0) * 100);
+            if (pct >= 100 && p.Completed < p.Total) pct = 99;   // 終わっていないのに 100% と出さない
+            return Lang.T($"ダウンロード中 {a} / {b} GB（{pct}%）", $"Downloading {a} / {b} GB ({pct}%)");
+        }
+        if (st.StartsWith("pulling")) return Lang.T("ダウンロード中", "Downloading");
+        return p.Status ?? "";
+    }
+
+    /// <summary>モデルを入れる（ollama pull と同じ）。1行ごとに進み具合を知らせる。
+    /// error の行はその文で OllamaException。最後に success が来なければ失敗。ct でやめると OllamaCancelledException。</summary>
+    public static async Task PullModelAsync(string baseUrl, string name, IProgress<PullProgress>? progress = null,
+        CancellationToken ct = default)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length == 0) throw new OllamaException(Lang.T("モデル名が空です", "The model name is empty"));
+        if (ct.IsCancellationRequested) throw new OllamaCancelledException();
+        var payload = new JsonObject { ["model"] = name, ["stream"] = true };
+        try
+        {
+            using var content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
+            using var req = new HttpRequestMessage(HttpMethod.Post, Url(baseUrl, "/api/pull")) { Content = content };
+            using var resp = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            if ((int)resp.StatusCode != 200)
+                throw new OllamaException(await HttpErrorAsync(resp));
+            using var reader = new StreamReader(await resp.Content.ReadAsStreamAsync(ct));
+            // 層（digest）ごとの大きさと進み。全体の割合はこれを足して出す
+            var layers = new Dictionary<string, (long Total, long Done)>();
+            bool success = false;
+            while (true)
+            {
+                string? line;
+                try
+                {
+                    using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    readCts.CancelAfter(TimeSpan.FromSeconds(PullIdleTimeoutSec));
+                    line = await reader.ReadLineAsync(readCts.Token);
+                }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                {
+                    throw new OllamaException(Lang.T($"Ollama から {PullIdleTimeoutSec} 秒 返事がありません", $"No reply from Ollama for {PullIdleTimeoutSec} s"));
+                }
+                if (line is null) break;
+                if (line.Length == 0) continue;
+                JsonNode? node;
+                try { node = JsonNode.Parse(line); }
+                catch (JsonException) { continue; }
+                if (node is not JsonObject obj) continue;
+                if (obj["error"] is { } err &&
+                    (err.GetValueKind() == JsonValueKind.String || err.GetValueKind() == JsonValueKind.Number))
+                    throw new OllamaException(NodeToStr(err));
+                string status = obj["status"] is { } sn && sn.GetValueKind() == JsonValueKind.String ? sn.GetValue<string>() : "";
+                string digest = obj["digest"] is { } dn && dn.GetValueKind() == JsonValueKind.String ? dn.GetValue<string>() : "";
+                long total = NumIn(obj, "total"), done = NumIn(obj, "completed");
+                if (digest.Length > 0 && total > 0)
+                    layers[digest] = (total, Math.Min(done, total));
+                long sumT = 0, sumD = 0;
+                foreach (var l in layers.Values) { sumT += l.Total; sumD += l.Done; }
+                if (status == "success") success = true;
+                progress?.Report(new PullProgress(status, sumD, sumT, sumT > 0 ? (double)sumD / sumT : null));
+                if (success) break;
+            }
+            if (!success)
+                throw new OllamaException(Lang.T("入れている途中で切れました（接続を確認してください）", "The download was cut off (check the connection)"));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw new OllamaCancelledException();
+        }
+        catch (IOException) when (ct.IsCancellationRequested)
+        {
+            throw new OllamaCancelledException();
+        }
+        catch (IOException ex)
+        {
+            throw new OllamaException(Lang.T("接続が切れました: ", "Connection lost: ") + ex.Message);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new OllamaException(Lang.T("AIサーバーに接続できません: ", "Cannot connect to the LLM server: ") + ex.Message);
+        }
+    }
+
+    /// <summary>モデルを消す（ollama rm と同じ）。404 は「そのモデルはありません」。</summary>
+    public static async Task DeleteModelAsync(string baseUrl, string name, CancellationToken ct = default)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length == 0) throw new OllamaException(Lang.T("モデル名が空です", "The model name is empty"));
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(HttpReadTimeout);
+            using var content = new StringContent(new JsonObject { ["model"] = name }.ToJsonString(),
+                Encoding.UTF8, "application/json");
+            using var req = new HttpRequestMessage(HttpMethod.Delete, Url(baseUrl, "/api/delete")) { Content = content };
+            using var resp = await Http.SendAsync(req, cts.Token);
+            if ((int)resp.StatusCode == 404)
+                throw new OllamaException(Lang.T("そのモデルはありません: ", "No such model: ") + name);
+            if ((int)resp.StatusCode != 200)
+                throw new OllamaException(await HttpErrorAsync(resp));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw new OllamaCancelledException();
+        }
+        catch (OperationCanceledException)
+        {
+            throw new OllamaException(Lang.T("AIサーバーから返事がありません", "No reply from the LLM server"));
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new OllamaException(Lang.T("AIサーバーに接続できません: ", "Cannot connect to the LLM server: ") + ex.Message);
+        }
+    }
+
+    /// <summary>HTTP が 200 でなかった時の文。Ollama の {"error": "..."} があればその文を使う。</summary>
+    private static async Task<string> HttpErrorAsync(HttpResponseMessage resp)
+    {
+        string detail;
+        try { detail = await resp.Content.ReadAsStringAsync(); }
+        catch { detail = ""; }
+        try
+        {
+            if (JsonNode.Parse(detail) is JsonObject o && o["error"] is { } e)
+                detail = NodeToStr(e);
+        }
+        catch (JsonException) { }
+        return $"HTTP {(int)resp.StatusCode}: {Truncate(detail, 200)}";
+    }
+
+    private static long NumIn(JsonObject obj, string key) =>
+        obj[key] is { } v && v.GetValueKind() == JsonValueKind.Number ? (long)v.GetValue<double>() : 0;
+
     // ---- 生成設定の手入れ ----
 
     // (key, 下限, 上限, 整数か)

@@ -41,9 +41,9 @@ public partial class AnswerView
         bool otsl = _convertOtslTable && !otslAsHtmlText;   // OTSL を HTML の文字で見せる時は OTSL を表にしない
         if (!TableText.MayContainTable(_model, otsl, _convertHtmlTable, _convertMarkdown)) return;
         List<AnswerPart> parts;
-        try { parts = TableText.Parse(_model, m => AppLog.Info(Lang.T("表: ", "table: ") + m), otsl, _convertHtmlTable, _convertMarkdown); }
+        try { parts = TableText.Parse(_model, m => AppLog.Info(Lang.T("表: ", "table: ") + m), otsl, _convertHtmlTable, _convertMarkdown, markBroken: true); }
         catch (Exception ex) { AppLog.Error(Lang.T("表の読み取り失敗", "Failed to read the table"), ex); return; }
-        if (!TableText.HasTable(parts)) return;
+        if (!TableText.HasTable(parts) && !TableText.HasBroken(parts)) return;   // 表に見えるのに読めなかった所だけの答えも、その所へ波線を付けるために組み替える
         bool wasBottom = AtBottom();
         double keep = _body.VerticalOffset;
         try
@@ -52,7 +52,9 @@ public partial class AnswerView
             _body.Document.Blocks.Clear();
             _tableParts = parts;
             _docMath = parts.OfType<TextPart>().Any(t => SplitMath(t.Text).Exists(x => x.Kind != MathSegKind.Text));
-            _body.IsDocumentEnabled = _docMath;
+            // 描けなかった式・読めなかった表の右クリック（Run の ContextMenu）は IsDocumentEnabled でないと効かない
+            _body.IsDocumentEnabled = _docMath || TableText.HasBroken(parts)
+                || (_convertLatexMath && parts.OfType<TablePart>().Any(t => t.Grid.Cells.Any(c => CellMath.HasMath(c.Text))));
             BuildTableDoc();
             _tablesShown = true;
         }
@@ -72,9 +74,18 @@ public partial class AnswerView
         Paragraph? curPara = null;
         _needNewPara = false;
         _tailSingleNewline = false;
+        int brokenIndex = 0;
         foreach (var part in _tableParts!)
         {
-            if (part is TextPart tp)
+            if (part is TextPart { BrokenError: not null } bt)
+            {
+                // 表に見えるのに読めなかった所: 元の文字のまま、赤い波線を引いて右クリックで直せる段落にする
+                curPara = null;
+                _needNewPara = false;
+                _tailSingleNewline = false;
+                doc.Blocks.Add(BuildBrokenTablePara(bt, brokenIndex++));
+            }
+            else if (part is TextPart tp)
             {
                 if (_convertMarkdown)
                 {
@@ -92,6 +103,50 @@ public partial class AnswerView
             }
         }
         ApplyParagraphMargins();
+    }
+
+    /// <summary>表に見えるのに表として読めなかった所（元の文字）の段落。まちがいの印（TextPart の MarkStart・MarkLength）が
+    /// あればその文字だけ、無ければ全部の文字に赤い波線を引く。どの文字にも右クリックに「元の文字をコピー」「表を直す…」を付ける
+    /// （直すのは設定 ON の時だけ表示）。brokenIndex は答えの中の何番目か</summary>
+    private Paragraph BuildBrokenTablePara(TextPart tp, int brokenIndex)
+    {
+        var para = new Paragraph { Margin = new Thickness(0), TextAlignment = TextAlignment.Left };
+        string text = tp.Text;
+        bool marked = tp.MarkLength > 0 && !text.Contains('\r');
+        int ma = marked ? tp.MarkStart : 0, mb = marked ? tp.MarkStart + tp.MarkLength : text.Length;
+        ContextMenu Menu()
+        {
+            var miCopy = new MenuItem { Header = Lang.T("元の文字をコピー", "Copy source text") };
+            miCopy.Click += (_, _) => CopyText(tp.Text);
+            var menu = new ContextMenu();
+            menu.Items.Add(miCopy);
+            var miEdit = new MenuItem { Header = Lang.T("表を直す…", "Edit table…") };
+            miEdit.Click += (_, _) => EditBrokenTable(brokenIndex, para);
+            menu.Items.Add(miEdit);
+            menu.Opened += (_, _) => miEdit.Visibility = CanEdit ? Visibility.Visible : Visibility.Collapsed;
+            return menu;
+        }
+        void Add(int a, int b, bool wavy)
+        {
+            if (b <= a) return;
+            var run = new Run(text[a..b]) { ContextMenu = Menu() };
+            if (wavy) run.TextDecorations = RedWavyUnderline;
+            para.Inlines.Add(run);
+        }
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        int pos = 0;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (i > 0) { para.Inlines.Add(new LineBreak()); pos++; }
+            if (!marked) { Add(pos, pos + lines[i].Length, true); pos += lines[i].Length; continue; }
+            int s = pos, e = pos + lines[i].Length;
+            int wa = Math.Clamp(ma, s, e), wb = Math.Clamp(mb, s, e);
+            Add(s, wa, false);
+            Add(wa, wb, true);
+            Add(wb, e, false);
+            pos = e;
+        }
+        return para;
     }
 
     /// <summary>列の幅は中身の長さで配分（星。全角は2・最小4・最大40の目安）。線は文字色を薄くした細い線。
@@ -155,7 +210,7 @@ public partial class AnswerView
                     var seg = new MathSeg(MathSegKind.Inline, g.Raw, MathText.TagForDisplay(g.Text));
                     if (MathRenderer.Active) para.Inlines.Add(MakeKatexInline(seg));
                     else if (MakeFormula(seg) is { } fc) para.Inlines.Add(new InlineUIContainer(fc));
-                    else para.Inlines.Add(new Run(g.Raw));
+                    else para.Inlines.Add(MakeBrokenRun(g.Raw));
                     break;
                 default:
                     para.Inlines.Add(new Run(g.Text));

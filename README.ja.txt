@@ -1,4 +1,4 @@
-﻿スクショはローカルAIにぶん投げろ！ v1.5.0
+﻿スクショはローカルAIにぶん投げろ！ v1.6.0
 ==========================================
 
 （English: README.txt）
@@ -41,7 +41,7 @@
 ■ 導入手順
 
   1. zip を展開して起動する
-     ・ダウンロードした zip（Bunnagetaro-v1.5.0-win-x64.zip）を右クリックし、
+     ・ダウンロードした zip（Bunnagetaro-v1.6.0-win-x64.zip）を右クリックし、
        「すべて展開」で任意のフォルダへ展開します。
      ・展開した中の Bunnagetaro フォルダを開き、Bunnagetaro.exe を起動します。
        ※ exe だけを別の場所へ移動すると動作しません（同じフォルダの DLL や Models フォルダが必要です）。
@@ -62,6 +62,10 @@
        ※ PLaMo 3 Translate には、より大きい 2B・8B・31B の版もあります。PC の性能
          （GPU のメモリ）に余裕があれば、大きい版の方が翻訳の質が上がることが多いです。
          使う時は、設定ページのプリセット欄でモデル名を変更してください。
+       ※ PLaMo は PLaMo コミュニティライセンスで公開されています。個人・学術の
+         利用は無料です。仕事など商業目的で使う時は、先に Preferred Networks への
+         登録が要り、ほかにも条件があります。落とす前にライセンスを読んでください:
+         https://plamo.preferredai.jp/info/plamo-community-license-ja
      ・数式（GLM-OCR）
          ollama pull glm-ocr
      ・表（PaddleOCR-VL 1.6）

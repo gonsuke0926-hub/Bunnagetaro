@@ -163,6 +163,7 @@ public partial class SettingsPage : UserControl, Bunnagetaro5.Input.IBindFields,
     public void Detach()
     {
         _cfg.Settings.PropertyChanged -= OnSettingsPropertyChanged;
+        CancelModelOps();
         _connCts?.Cancel();
         _connCts?.Dispose();
         _connCts = null;

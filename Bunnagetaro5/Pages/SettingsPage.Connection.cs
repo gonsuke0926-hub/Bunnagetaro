@@ -40,35 +40,9 @@ public partial class SettingsPage
         _connRow = new SettingRow(Lang.T("接続確認・モデル取得", "Connection and models"), "", connCtl);
         host.Children.Add(MakeGroupCard(urlRow, _connRow));
 
-        var guide = new StackPanel();
-        guide.Children.Add(new TextBlock
-        {
-            Text = Lang.T("既定プリセットの想定モデル", "Models expected by the default presets"),
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = SettingRow.SubtleBrush(),
-            Margin = new Thickness(0, 0, 0, 4),
-        });
-        guide.Children.Add(new TextBlock
-        {
-            Text = Lang.T("・翻訳：pfnet/plamo-3-translate（サイズ・量子化はPCに合わせて選択／GGUF）\n", "• Translate: pfnet/plamo-3-translate (pick size/quantization for your PC; GGUF)\n") +
-                   Lang.T("・OCR・数式：glm-ocr\n", "• OCR, Formula: glm-ocr\n") +
-                   Lang.T("・表：PaddlePaddle/PaddleOCR-VL-1.6（GGUF）\n", "• Table: PaddlePaddle/PaddleOCR-VL-1.6 (GGUF)\n") +
-                   Lang.T("※ 別のモデルを使う場合は、「プリセット」のモデル欄と指示（プロンプト）を合わせて変更してください。", "* To use other models, change both the model and the instructions (prompt) in Presets."),
-            FontSize = 12,
-            Foreground = SettingRow.SubtleBrush(),
-            TextWrapping = TextWrapping.Wrap,
-        });
-        host.Children.Add(new Border
-        {
-            Background = SettingRow.SubtleSurfaceBrush(),
-            BorderBrush = SettingRow.DividerBrush(),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 0, 0, 8),
-            Child = guide,
-        });
+        // モデルを入れる・消すは、おすすめの一覧を持つ別のカード（SettingsPage.Pull.cs）
+        host.Children.Add(Section(Lang.T("モデル", "Models")));
+        host.Children.Add(BuildModelCard());
     }
 
     private sealed class UrlDeletableConverter : System.Windows.Data.IValueConverter
@@ -335,10 +309,10 @@ public partial class SettingsPage
                 ShowConnNote(Lang.T(
                     "⚠ つながりました（モデル " + names.Count + " 個）。ただし " + model +
                     " は導入済みモデルにありません（" + (heads.Length > 0 ? heads : "なし") + "）。" +
-                    "入れ方: ollama pull " + model,
+                    "下の「モデル」のカードから入れられます（ollama pull " + model + " でも入れられます）",
                     "⚠ Connected (" + names.Count + " models), but " + model +
                     " is not installed (" + (heads.Length > 0 ? heads : "none") + "). " +
-                    "Install it with: ollama pull " + model));
+                    "You can install it from the Models card below (or with: ollama pull " + model + ")."));
             }
             else
             {
@@ -377,6 +351,7 @@ public partial class SettingsPage
             names.Sort(StringComparer.Ordinal);
             // 導入済み一覧をsettingsへ控える（同じ並びなら書かない）
             RememberModelList(names);
+            _modelSizes = info;
             ReloadModelList();
             SaveSoon();
             ShowConnNote(Lang.T("✅ 導入済み " + names.Count + "件 / ", "✅ " + names.Count + " installed / ") + OllamaClient.SizesLine(info, names));
@@ -423,6 +398,7 @@ public partial class SettingsPage
             _ocrVlmModelCb.Text = keepVlm;
         }
         finally { _filling = wasFilling; }
+        ReloadRemoveList();
     }
 
     /// <summary>導入済み一覧を model_list に控える。同じ並びなら書かない。変えたら true</summary>

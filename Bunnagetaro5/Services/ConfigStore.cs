@@ -85,7 +85,7 @@ public sealed partial class ConfigStore
         "ollama_num_ctx", "ollama_num_predict", "ollama_temperature",
         "ollama_keep_alive_min", "ollama_think",
         "result_place", "convert_otsl_table", "convert_html_table",
-        "convert_latex_math", "convert_markdown", "show_follow_row",
+        "convert_latex_math", "convert_markdown", "show_follow_row", "allow_edit_answer",
     };
 
     /// <summary>v4.5の既定プリセット設定（表・数式・文字の形は画像そのまま＋コピー）。</summary>
@@ -225,6 +225,7 @@ public sealed partial class ConfigStore
             ["convert_latex_math"] = true,
             ["convert_markdown"] = true,
             ["show_follow_row"] = false,
+            ["allow_edit_answer"] = true,
             ["latex_copy"] = "plain",
             ["answer_para_spacing"] = PanelStyle.DefaultParaSpacing,
             ["answer_line_spacing"] = PanelStyle.DefaultLineSpacing,

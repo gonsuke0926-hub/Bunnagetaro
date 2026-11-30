@@ -783,4 +783,163 @@ public class KatexTests : IDisposable
             Assert.NotNull(await t3);
         });
     }
+
+    /// <summary>式を直している間、解答欄を描き直した時点で新しい式はもう絵になっている（一瞬 LaTeX の文字が見えない）。
+    /// やめたら元の式の絵に戻る</summary>
+    [WebView2Fact]
+    public void J159_式を直している間は絵ができてから描き直すので_LaTeXの文字が一瞬も出ない()
+    {
+        RunSta(async () =>
+        {
+            MathRenderer.ResetForTests();
+            await MathRenderer.Start(_p);
+            var (w, panel) = NewPanel();
+            try
+            {
+                panel.ApplyBody("前 $x$ 後");
+                panel.ShowFinal("前 $x$ 後");
+                var body = Body(panel);
+                await WaitUntil(() => Images(body).Count == 1);
+                var im = Images(body)[0];
+                var raws = new List<string>();   // 描き直した直後に、文字のままの式（Run）があったら控える
+                int previews = 0;
+                Bunnagetaro5.Views.AnswerView.AfterLivePreviewForTest = v =>
+                {
+                    previews++;
+                    foreach (Block b in body.Document.Blocks)
+                        if (b is Paragraph p)
+                            foreach (Inline inl in p.Inlines)
+                                if (inl is Run r && r.Text.Contains('$')) raws.Add(r.Text);
+                };
+                Bunnagetaro5.Views.AnswerView.EditMathLiveOverride = live =>
+                {
+                    live(@"\frac{a}{b} + \mathbf{u}");
+                    var frame = new DispatcherFrame();
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    timer.Tick += (_, _) => { if (previews > 0 || sw.ElapsedMilliseconds > 20000) { timer.Stop(); frame.Continue = false; } };
+                    timer.Start();
+                    Dispatcher.PushFrame(frame);   // 窓を開いている間と同じく、ディスパッチャを回して待つ
+                    return null;                   // やめる
+                };
+                try
+                {
+                    var mi = im.ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "直す…");
+                    mi.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                }
+                finally
+                {
+                    Bunnagetaro5.Views.AnswerView.EditMathLiveOverride = null;
+                    Bunnagetaro5.Views.AnswerView.AfterLivePreviewForTest = null;
+                }
+                Assert.Equal(1, previews);
+                Assert.Empty(raws);                                   // 描き直した時点で、新しい式はもう絵
+                Assert.Equal("前 $x$ 後", panel.View.ModelText);      // やめたら元へ
+                await WaitUntil(() => Images(body).Count == 1);
+                Assert.Single(Images(body));
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    /// <summary>J160: 描けない式は、窓に KaTeX の理由（英語のまま）を出して、欄の中のその場所を選ぶ。描ける式には理由を出さない</summary>
+    [WebView2Fact]
+    public void J160_描けない式は理由を出し場所を選び_描ける式には理由を出さない()
+    {
+        RunSta(async () =>
+        {
+            MathRenderer.ResetForTests();
+            await MathRenderer.Start(_p);
+            var (w, panel) = NewPanel();
+            try
+            {
+                var view = panel.View;
+                // 未定義の命令: 理由と、その命令の文字（\foo）の選択
+                var bad = new Bunnagetaro5.Views.EditMathWindow(null, @"a + \foo{x}", "$a + \foo{x}$", null, null, t => view.CanRenderAsync(t, false));
+                await bad.CheckRenderForTest();
+                Assert.True(bad.CannotRenderShown);
+                var lines = bad.NoteText.Split('\n');
+                Assert.Equal("この式は描けません", lines[0]);
+                Assert.Contains("Undefined control sequence", lines[1]);
+                Assert.Contains(@"\foo", lines[1]);
+                Assert.Equal((4, 4), bad.ErrorMark);   // \foo の下に波線（J165: 選びはしない）
+                Assert.Equal(0, bad.Box.SelectionLength);
+
+                // 描ける式: 理由は出ない
+                var good = new Bunnagetaro5.Views.EditMathWindow(null, @"\frac{a}{b}", "$\frac{a}{b}$", null, null, t => view.CanRenderAsync(t, false));
+                await good.CheckRenderForTest();
+                Assert.False(good.CannotRenderShown);
+                Assert.Null(good.ErrorMark);
+
+                // 場所の無い理由（閉じていない {）は理由だけ出して、何も選ばない
+                var open = new Bunnagetaro5.Views.EditMathWindow(null, @"\frac{a", "$\frac{a$", null, null, t => view.CanRenderAsync(t, false));
+                await open.CheckRenderForTest();
+                Assert.True(open.CannotRenderShown);
+                Assert.True(open.NoteText.Split('\n').Length >= 2);
+                Assert.Null(open.ErrorMark);
+
+                // \tag は KaTeX に渡す前に置き換えるので位置がずれる: 間違った所を選ばず何も選ばない
+                var tag = new Bunnagetaro5.Views.EditMathWindow(null, @"\tag{1} \foo", "$$\tag{1} \foo$$", null, null, t => view.CanRenderAsync(t, true));
+                await tag.CheckRenderForTest();
+                Assert.True(tag.CannotRenderShown);
+                Assert.Contains("Undefined control sequence", tag.NoteText);
+                Assert.Null(tag.ErrorMark);
+            }
+            finally { w.Close(); }
+        });
+    }
+
+    /// <summary>J161: KaTeX で描けなかった式は、文字のまま赤い波線が付き（描き終わった後に）、右クリックに「直す…」が出る。
+    /// 描けた式には付かない。キャッシュに失敗が残っている式は最初から波線</summary>
+    [WebView2Fact]
+    public void J161_KaTeXで描けなかった式は文字のまま赤い波線が付き直せる()
+    {
+        RunSta(async () =>
+        {
+            MathRenderer.ResetForTests();
+            await MathRenderer.Start(_p);
+            var (w, panel) = NewPanel();
+            try
+            {
+                string text = @"前 $\foo{x}$ 中 $\foo{x}$ 後 $y$ と $$\tag{1} \baz$$";
+                panel.ApplyBody(text);
+                panel.ShowFinal(text);
+                var body = Body(panel);
+                // J164: KaTeX が場所を言う式は、まちがいの所だけ波線の BrokenMathSpan（直す時は Span ごと1つの式）
+                List<Bunnagetaro5.Views.BrokenMathSpan> Broken() => body.Document.Blocks.OfType<Paragraph>()
+                    .SelectMany(p => p.Inlines.OfType<Bunnagetaro5.Views.BrokenMathSpan>()).ToList();
+                // \tag の式は場所がずれるので、今まで通り式全体に波線の Run
+                List<Run> Whole() => body.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines.OfType<Run>())
+                    .Where(r => r.TextDecorations.Count > 0 && r.ContextMenu is not null).ToList();
+                await WaitUntil(() => Broken().Count == 2 && Whole().Count == 1 && Images(body).Count == 1);
+                Assert.Equal(2, Broken().Count);
+                Assert.Single(Images(body));   // $y$ は絵
+                Assert.Equal(@"$$\tag{1} \baz$$", Assert.Single(Whole()).Text);
+                foreach (var sp in Broken())
+                {
+                    Assert.Equal(@"$\foo{x}$", sp.Raw);
+                    var runs = sp.Inlines.OfType<Run>().ToList();
+                    Assert.Equal(@"$\foo{x}$", string.Concat(runs.Select(r => r.Text)));   // 文字は原文字のまま
+                    Assert.Equal(@"\foo", Assert.Single(runs, r => r.TextDecorations.Count > 0).Text);   // 波線はまちがいの所だけ
+                    Assert.All(runs, r => Assert.Same(sp.ContextMenu, r.ContextMenu));   // どこを右クリックしても同じメニュー
+                }
+                var item = Broken()[1].ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "直す…");
+                Broken()[1].ContextMenu!.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+                Assert.Equal(Visibility.Visible, item.Visibility);
+                // 押した2つ目だけ直る（Span が式1つとして数えられる）
+                Bunnagetaro5.Views.AnswerView.EditMathOverride = (_, _, _) => "w";
+                try { item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); }
+                finally { Bunnagetaro5.Views.AnswerView.EditMathOverride = null; }
+                Assert.StartsWith(@"前 $\foo{x}$ 中 $w$ 後", panel.View.ModelText);
+
+                // 同じ内容で解答欄を組み直す（失敗が覚えられている）と、最初から波線が付く
+                panel.View.ClearBody();
+                panel.ApplyBody(text);
+                panel.ShowFinal(text);
+                Assert.Equal(2, Broken().Count);
+                Assert.Single(Whole());
+            }
+            finally { w.Close(); }
+        });
+    }
 }

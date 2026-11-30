@@ -135,6 +135,8 @@ public sealed class AppSettings : INotifyPropertyChanged
     public bool ConvertMarkdown { get => B("convert_markdown", true); set => W("convert_markdown", value); }
     /// <summary>外の解答欄の下に「たずねる」入力欄を表示するか</summary>
     public bool ShowFollowRow { get => B("show_follow_row", false); set => W("show_follow_row", value); }
+    /// <summary>右クリックの「直す」で、読み間違えた式・表を直せるか（プリセットごと。既定 ON）</summary>
+    public bool AllowEditAnswer { get => B("allow_edit_answer", true); set => W("allow_edit_answer", value); }
     // 位置の反映の時、文字の所だけ地を敷く（上級者。全体で1つ）
     public bool LayoutTextBg { get => B("layout_text_bg", true); set => W("layout_text_bg", value); }
     // 位置の反映の時、大きい区画の中にほぼ入っている小さい区画を捨てる（上級者。全体で1つ）

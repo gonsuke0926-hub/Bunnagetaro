@@ -369,6 +369,7 @@ public class CaptureWindowTests : IDisposable
         public void RequestStripShow() => Vis?.RequestStripShow();
         public void HideStripNow() => Vis?.HideStripNow();
         public void HideStripFade(int ms = WindowMotion.PanelFadeMs, Action? onHidden = null) => Vis?.HideStripFade(ms, onHidden);
+        public void AnswerEdited(string newText) { }
     }
 
     /// <summary>上辺を引き始めたら窓の中の解答欄が隠れ、離す／取り消すと出し直す（答え・たずねる欄の文字は残る）</summary>

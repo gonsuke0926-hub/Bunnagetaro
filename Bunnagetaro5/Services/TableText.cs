@@ -99,7 +99,9 @@ public sealed class TableGrid
 
 /// <summary>答えを「文字」と「表」の並びへ分けたもの</summary>
 public abstract record AnswerPart;
-public sealed record TextPart(string Text) : AnswerPart;
+/// <summary>文字の部分。BrokenError があれば「表に見えるのに表として読めなかった所」の元の文字で、その理由が入る
+/// （Parse に markBroken を渡した時だけ。見た目は赤い波線＋右クリックの「表を直す…」）</summary>
+public sealed record TextPart(string Text, string? BrokenError = null, int MarkStart = 0, int MarkLength = 0) : AnswerPart;
 public sealed record TablePart(TableGrid Grid, string Raw) : AnswerPart;
 
 /// <summary>答えの中の表を見つける・HTML の表へ揃える。
@@ -126,7 +128,8 @@ public static class TableText
     /// <summary>text を 文字／表 の並びへ。表が無ければ全体で TextPart 1つ。
     /// 表の前後の文字は、表と接する側の改行を削る。壊れた表は文字のまま残し、log にその理由を渡す</summary>
     public static List<AnswerPart> Parse(
-        string text, Action<string>? log = null, bool parseOtsl = true, bool parseHtml = true, bool parseMarkdown = false)
+        string text, Action<string>? log = null, bool parseOtsl = true, bool parseHtml = true, bool parseMarkdown = false,
+        bool markBroken = false)
     {
         var parts = new List<AnswerPart>();
         if (!MayContainTable(text, parseOtsl, parseHtml, parseMarkdown))
@@ -137,22 +140,38 @@ public static class TableText
         // コードフェンスの中は触らない: フェンスの外側の区間ごとに表を探す
         var spans = FenceFreeSpans(text);
         var found = new List<(int Start, int End, TableGrid Grid)>();
+        var broken = markBroken ? new List<(int Start, int End, string Error, int MarkStart, int MarkLen)>() : null;
         foreach (var (a, b) in spans)
         {
-            if (parseHtml) FindHtml(text, a, b, found, log);
-            if (parseOtsl) FindOtsl(text, a, b, found, log);
-            if (parseMarkdown) FindMarkdown(text, a, b, found);
+            if (parseHtml) FindHtml(text, a, b, found, log, broken);
+            if (parseOtsl) FindOtsl(text, a, b, found, log, broken);
+            if (parseMarkdown) FindMarkdown(text, a, b, found, broken);
         }
         found.Sort((x, y) => x.Start.CompareTo(y.Start));
         // 重なり（HTML の中の OTSL の印など）は先に始まったほうだけ
         int pos = 0;
         string pendingText = "";
-        var kept = new List<(int Start, int End, TableGrid Grid)>();
+        var kept = new List<(int Start, int End, TableGrid? Grid, string? Error, int MarkStart, int MarkLen)>();
         foreach (var f in found)
         {
             if (f.Start < pos) continue;
-            kept.Add(f);
+            kept.Add((f.Start, f.End, f.Grid, null, 0, 0));
             pos = f.End;
+        }
+        if (broken is { Count: > 0 })
+        {
+            // 読めなかった所（表に見えるのに表にならなかった元の文字）も並べる。読めた表と重なる所・先の読めなかった所と重なる所は捨てる
+            var okTables = kept.ToList();
+            broken.Sort((x, y) => x.Start.CompareTo(y.Start));
+            int bpos = 0;
+            foreach (var bk in broken)
+            {
+                if (bk.Start < bpos || bk.End <= bk.Start) continue;
+                if (okTables.Any(t => bk.Start < t.End && t.Start < bk.End)) continue;
+                kept.Add((bk.Start, bk.End, null, bk.Error, bk.MarkStart, bk.MarkLen));
+                bpos = bk.End;
+            }
+            kept.Sort((x, y) => x.Start.CompareTo(y.Start));
         }
         pos = 0;
         foreach (var f in kept)
@@ -161,7 +180,9 @@ public static class TableText
             if (parts.Count > 0) pendingText = TrimLeadNewlines(pendingText);
             pendingText = TrimTailNewlines(pendingText);
             if (pendingText.Length > 0) parts.Add(new TextPart(pendingText));
-            parts.Add(new TablePart(f.Grid, text.Substring(f.Start, f.End - f.Start)));
+            string rawSpan = text.Substring(f.Start, f.End - f.Start);
+            if (f.Grid is not null) parts.Add(new TablePart(f.Grid, rawSpan));
+            else parts.Add(MarkedPart(rawSpan, f.Error, f.MarkStart - f.Start, f.MarkLen));
             pos = f.End;
         }
         string rest = TrimLeadNewlines(text.Substring(pos));
@@ -169,7 +190,26 @@ public static class TableText
         return parts;
     }
 
+    /// <summary>読めなかった所の TextPart。まちがいの印（text の頭から数えた位置と文字数）が text の中に収まらなければ印なし（全体に波線）</summary>
+    private static TextPart MarkedPart(string text, string? error, int markStart, int markLen) =>
+        markLen > 0 && markStart >= 0 && markStart + markLen <= text.Length
+            ? new TextPart(text, error, markStart, markLen)
+            : new TextPart(text, error);
+
     public static bool HasTable(IEnumerable<AnswerPart> parts) => parts.Any(p => p is TablePart);
+
+    /// <summary>表に見えるのに表として読めなかった所（Parse の markBroken）が1つでもあるか</summary>
+    public static bool HasBroken(IEnumerable<AnswerPart> parts) => parts.Any(p => p is TextPart { BrokenError: not null });
+
+    /// <summary>raw（1つの表の元の文字）が、今の設定で表として読めるか。読めなければ、その理由（読めなかった理由の文。
+    /// 表の形に見えない時はその旨）。表の窓の「元の文字を直す」で、打つたびに確かめる</summary>
+    public static (bool Ok, string? Error) CheckTable(string raw, bool parseOtsl, bool parseHtml, bool parseMarkdown)
+    {
+        var parts = Parse(raw, null, parseOtsl, parseHtml, parseMarkdown, markBroken: true);
+        if (HasTable(parts)) return (true, null);
+        if (parts.OfType<TextPart>().FirstOrDefault(p => p.BrokenError is not null)?.BrokenError is { } err) return (false, err);
+        return (false, Lang.T("表の形に見えない（表の印・タグが無い）", "does not look like a table (no table marks or tags)"));
+    }
 
     /// <summary>OTSL の表だけを HTML の表の文字に置き換える（ほかの文字・HTML の表はそのまま）。
     /// 変換は「OTSL → HTML → 画面の表」の順につながる。OTSL の変換 ON・HTML の表の変換 OFF の時は
@@ -229,7 +269,7 @@ public static class TableText
 
     /// <summary>見出しの行・区切りの行（|---|）・続く行（| を含む空でない行）を表にする。
     /// 見出しと区切りの列の数が違えば表にしない。行のマスが多ければ切り、少なければ空で埋める</summary>
-    private static void FindMarkdown(string s, int from, int to, List<(int, int, TableGrid)> found)
+    private static void FindMarkdown(string s, int from, int to, List<(int, int, TableGrid)> found, List<(int Start, int End, string Error, int MarkStart, int MarkLen)>? broken = null)
     {
         var lines = new List<(int Start, int End)>();
         int i = from;
@@ -249,7 +289,8 @@ public static class TableText
             if (!delim.Contains('|') || !MdDelimRow.IsMatch(delim)) continue;
             var hcells = SplitMdRow(head);
             int cols = SplitMdRow(delim).Count;
-            if (hcells.Count != cols || cols == 0) continue;
+            bool colsOk = hcells.Count == cols && cols != 0;
+            if (!colsOk && broken is null) continue;
             var rows = new List<List<string>> { hcells };
             int last = k + 1;
             for (int r = k + 2; r < lines.Count; r++)
@@ -258,6 +299,15 @@ public static class TableText
                 if (ln.Trim().Length == 0 || !ln.Contains('|')) break;
                 rows.Add(SplitMdRow(ln));
                 last = r;
+            }
+            if (!colsOk)
+            {
+                // 見出しと区切りの列の数が合わない: 表に見えるのに読めない所として覚える（markBroken の時だけ）
+                broken!.Add((lines[k].Start, lines[last].End, Lang.T(
+                    $"見出しの列の数（{hcells.Count}）と区切りの行の列の数（{cols}）が違う",
+                    $"the header has {hcells.Count} columns but the delimiter row has {cols}"), lines[k + 1].Start, L(k + 1).TrimEnd().Length));
+                k = last;
+                continue;
             }
             var cells = new List<TableCellInfo>();
             for (int r = 0; r < rows.Count; r++)
@@ -310,7 +360,7 @@ public static class TableText
 
     // ---------------------------------------------------------------- OTSL
 
-    private static void FindOtsl(string s, int from, int to, List<(int, int, TableGrid)> found, Action<string>? log)
+    private static void FindOtsl(string s, int from, int to, List<(int, int, TableGrid)> found, Action<string>? log, List<(int Start, int End, string Error, int MarkStart, int MarkLen)>? broken = null)
     {
         string seg = s.Substring(from, to - from);
         var toks = OtslTok.Matches(seg);
@@ -323,11 +373,15 @@ public static class TableText
         if (lastNl < 0)
         {
             log?.Invoke(Lang.T("OTSL の表の行が閉じていない（<nl> が無い）ので文字のまま出します", "The OTSL table row is not closed (no <nl>), so it is shown as text"));
+            broken?.Add((from + first, from + seg.TrimEnd().Length, Lang.T("行が閉じていない（<nl> が無い）", "the row is not closed (no <nl>)"), 0, 0));
             return;
         }
         if (lastNl != toks.Count - 1)
         {
             log?.Invoke(Lang.T("OTSL の表の最後の行が <nl> で閉じていないので文字のまま出します", "The last row of the OTSL table is not closed with <nl>, so it is shown as text"));
+            int tail = toks[lastNl].Index + toks[lastNl].Length;
+            while (tail < seg.Length && char.IsWhiteSpace(seg[tail])) tail++;
+            broken?.Add((from + first, from + seg.TrimEnd().Length, Lang.T("最後の行が <nl> で閉じていない", "the last row is not closed with <nl>"), from + tail, seg.TrimEnd().Length - tail));
             return;
         }
         int end = toks[lastNl].Index + toks[lastNl].Length;
@@ -335,6 +389,7 @@ public static class TableText
         if (grid is null)
         {
             log?.Invoke(Lang.T("OTSL の表を読めないので文字のまま出します: ", "Cannot read the OTSL table, so it is shown as text: ") + err);
+            broken?.Add((from + first, from + end, err ?? "", 0, 0));
             return;
         }
         found.Add((from + first, from + end, grid));
@@ -420,7 +475,7 @@ public static class TableText
 
     // ---------------------------------------------------------------- HTML
 
-    private static void FindHtml(string s, int from, int to, List<(int, int, TableGrid)> found, Action<string>? log)
+    private static void FindHtml(string s, int from, int to, List<(int, int, TableGrid)> found, Action<string>? log, List<(int Start, int End, string Error, int MarkStart, int MarkLen)>? broken = null)
     {
         int i = from;
         while (i < to)
@@ -431,6 +486,7 @@ public static class TableText
             if (close < 0)
             {
                 log?.Invoke(Lang.T("HTML の表が閉じていない（</table> が無い）ので文字のまま出します", "The HTML table is not closed (no </table>), so it is shown as text"));
+                broken?.Add((m.Index, from + s.Substring(from, to - from).TrimEnd().Length, Lang.T("表が閉じていない（</table> が無い）", "the table is not closed (no </table>)"), m.Index, m.Length));
                 return;
             }
             int end = close;
@@ -438,6 +494,7 @@ public static class TableText
             if (grid is null)
             {
                 log?.Invoke(Lang.T("HTML の表を読めないので文字のまま出します: ", "Cannot read the HTML table, so it is shown as text: ") + err);
+                broken?.Add((m.Index, end, err ?? "", 0, 0));
                 i = end;
                 continue;
             }
