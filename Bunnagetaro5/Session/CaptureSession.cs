@@ -261,6 +261,9 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
         _bar = bar;
         _panel = panel;
         _strip = strip;
+        // Esc で × と同じくまとめて閉じる（この4つの窓が前に出ている時だけ。中の部品が先に Esc を使った時は閉じない）
+        foreach (var win in new Window[] { w, bar, panel, strip })
+            win.KeyDown += (_, e) => OnCaptureKeyDown(w, e);
         _placer.Attach(w, bar, panel, strip);
         _vis.Attach(w, bar, panel, strip);
 
@@ -290,6 +293,16 @@ internal sealed class CaptureSession : IThrowOps, IQuickOps, IBarActions, IAnswe
 
     /// <summary>キャプチャ窓とバーと解答欄をまとめて閉じる（バーの「閉じる」）</summary>
     public void CloseCaptureAll() => _vis.BeginClose();
+
+    /// <summary>キャプチャ窓・バー・解答欄・帯の Esc。設定が ON で、選び欄・続けて聞くの欄などが先に使っていなければ
+    /// （Handled でなければ）、窓を動かす・大きさを変える途中でもなければ、× と同じくまとめて閉じる</summary>
+    internal void OnCaptureKeyDown(CaptureWindow cap, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape || e.Handled) return;
+        if (!_cfg.Settings.EscCloseCapture || cap.Dragging) return;
+        e.Handled = true;
+        CloseCaptureAll();
+    }
 
     /// <summary>アプリ終了時、見えている関連窓をバーの「閉じる」と同じ薄れ＋縮みで隠し始める（待たない）。
     /// 1つでも始めたら true</summary>

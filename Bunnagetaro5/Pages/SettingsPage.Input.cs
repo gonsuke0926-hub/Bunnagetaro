@@ -124,6 +124,15 @@ public partial class SettingsPage
         host.Children.Add(MakeGroupCard(hkRow, skRow));
         host.Children.Add(Subtle(
             Lang.T("設定したキー・ボタンはこのアプリが使うので、他のアプリには渡りません\nよく打つキーを単独で当てると打鍵を取ってしまいます", "Assigned keys and buttons are captured by this app and won't reach other apps\nAssigning a regular key by itself will block normal typing")));
+
+        // Esc で閉じる（キャプチャ窓・バー・解答欄が前に出ている時だけ。ほかのアプリの Esc は拾わない）
+        var escChk = MakeSwitch("EscCloseChk", _cfg.Settings.EscCloseCapture);
+        escChk.Checked += (_, _) => { _cfg.Settings.EscCloseCapture = true; SaveSoon(); };
+        escChk.Unchecked += (_, _) => { _cfg.Settings.EscCloseCapture = false; SaveSoon(); };
+        host.Children.Add(MakeGroupCard(new SettingRow(
+            Lang.T("Esc でキャプチャ窓を閉じる", "Close the capture window with Esc"),
+            Lang.T("キャプチャ窓・バー・解答欄を触っている時に Esc を押すと、× と同じくまとめて閉じます", "Pressing Esc while using the capture window, bar or answer panel closes them all, like the × button"),
+            escChk)));
     }
 
     // ================= 入力の「登録」 =================

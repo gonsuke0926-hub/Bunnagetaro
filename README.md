@@ -1,4 +1,4 @@
-# Throw screenshots at local LLMs! v1.6.0
+# Throw screenshots at local LLMs! v1.6.1
 
 **English** | [日本語](README.ja.md)
 
@@ -43,7 +43,7 @@ Many things can be changed in Settings:
 
 ### 1. Unzip and run
 
-1. Right-click `Bunnagetaro-v1.6.0-win-x64.zip` and choose "Extract All" to extract it anywhere.
+1. Right-click `Bunnagetaro-v1.6.1-win-x64.zip` and choose "Extract All" to extract it anywhere.
 2. Open the extracted `Bunnagetaro` folder and run `Bunnagetaro.exe`.
    - Moving only `Bunnagetaro.exe` somewhere else won't work (it needs the DLLs and the `Models` folder next to it). To start it from the desktop, make a shortcut.
    - If Windows SmartScreen warns you on the first run, choose "More info" → "Run anyway".

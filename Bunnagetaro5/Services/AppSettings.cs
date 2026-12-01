@@ -214,6 +214,8 @@ public sealed class AppSettings : INotifyPropertyChanged
 
     // ---- クイックぶん投げ・ホットキー ----
     public bool QuickEnabled { get => B("quick_enabled", false); set => W("quick_enabled", value); }
+    /// <summary>キャプチャ窓・バー・解答欄が前に出ている時の Esc で、× と同じくまとめて閉じる</summary>
+    public bool EscCloseCapture { get => B("esc_close_capture", true); set => W("esc_close_capture", value); }
     public string QuickButton { get => S("quick_button", "wheel"); set => W("quick_button", value); }
     public string QuickKey { get => S("quick_key"); set => W("quick_key", value); }
     /// <summary>double のまま読む（読み方は今までの ReadQuickCfg と同じ。範囲の丸めは使う側）</summary>

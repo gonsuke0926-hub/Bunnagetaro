@@ -334,6 +334,9 @@ public class CaptureWindow : Window
     /// <summary>自前で動かしている最中（中を掴んでいる間）</summary>
     internal bool OwnMoving => _ownMove;
 
+    /// <summary>窓を動かす・大きさを変える途中（Esc はそれをやめる方に使うので、窓を閉じない）</summary>
+    internal bool Dragging => _dummyDrag || _ownMove || _moveArmed || SizeDragging;
+
     /// <summary>中（解答欄の余白も）を押した時 true、離した時 false。押している間は窓の中の解答欄を隠して下を見せる</summary>
     internal event Action<bool>? HoldChanged;
 

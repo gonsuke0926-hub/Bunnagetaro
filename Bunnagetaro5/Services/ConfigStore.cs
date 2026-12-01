@@ -260,6 +260,7 @@ public sealed partial class ConfigStore
             ["quick_chatter_ms"] = 30,
             ["hotkey"] = "",
             ["snip_hotkey"] = "",
+            ["esc_close_capture"] = true,
             ["presets_v5"] = true,
             ["presets_offered"] = new JsonArray("翻訳", "OCR", "数式", "表"),
             // Ollama 関連の既定値
@@ -495,7 +496,7 @@ public sealed partial class ConfigStore
         return NodeToStr(cfg["model"]).Trim();
     }
 
-    /// <summary>（。人の判断 2026-11-27「グローバル設定はいらない」）:
+    /// <summary>グローバル設定をなくす:
     /// プリセットはいつも自分の設定を持つ。「グローバル設定を使う」だったプリセットは、今のグローバルの値を写してから外す
     /// （動きは変わらない・値は消さない）。専用の設定を持つプリセットも、足りないキーをグローバルの値で埋める</summary>
     internal static bool DropGlobalSettings(JsonObject root)

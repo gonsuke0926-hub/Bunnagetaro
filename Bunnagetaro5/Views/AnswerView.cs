@@ -414,8 +414,9 @@ public partial class AnswerView : UserControl
                 _followEnt.Clear();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape)
+        else if (e.Key == Key.Escape && _followEnt.Text.Length > 0)
         {
+            // 文字がある時は消すだけ。空の時は Esc を窓へ渡す（設定が ON ならキャプチャ窓をまとめて閉じる）
             _followEnt.Clear();
             e.Handled = true;
         }
