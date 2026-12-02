@@ -9,6 +9,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -159,10 +160,6 @@ public class CaptureWindowTests : IDisposable
 
     /// <summary>本物の縁はダミー枠が画面に出てから消えるので、少し回して待つ</summary>
     private static void PumpMs(int ms) => TestUtil.Pump(ms);
-
-    private static object? Fld(object target, string name)
-        => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?
-                  .GetValue(target);
 
     [Theory]
     [InlineData(Native.WMSZ_TOP, true)]

@@ -7,6 +7,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -30,7 +31,6 @@ public class WindowPlacerTests : IDisposable
         try { Directory.Delete(_temp, true); } catch { }
     }
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     private static Native.RECT RectOf(System.Windows.Window w)
     {

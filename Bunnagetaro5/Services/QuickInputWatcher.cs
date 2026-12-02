@@ -66,41 +66,6 @@ public sealed class QuickInputWatcher
         public UIntPtr dwExtraInfo;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PointL { public int x, y; }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Msg
-    {
-        public IntPtr hwnd;
-        public uint message;
-        public UIntPtr wParam;
-        public IntPtr lParam;
-        public PointL pt;
-        public uint time;
-    }
-
-    private delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr SetWindowsHookExW(int idHook, HookProc lpfn, IntPtr hmod, uint dwThreadId);
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-    [DllImport("user32.dll")]
-    private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
-    [DllImport("user32.dll")]
-    private static extern bool PeekMessageW(out Msg lpMsg, IntPtr hWnd, uint minMsg, uint maxMsg, uint remove);
-    [DllImport("user32.dll")]
-    private static extern bool TranslateMessage(ref Msg lpMsg);
-    [DllImport("user32.dll")]
-    private static extern IntPtr DispatchMessageW(ref Msg lpMsg);
-    [DllImport("user32.dll")]
-    private static extern uint MsgWaitForMultipleObjectsEx(uint count, IntPtr handles, uint ms, uint msgFilter, uint flags);
-    [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vKey);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr GetModuleHandleW(string? name);
-
     public readonly record struct DragStart(int X0, int Y0, int Button);
     public readonly record struct RectResult(int X0, int Y0, int X1, int Y1);
     private sealed class Box<T>(T value) where T : struct
@@ -209,8 +174,8 @@ public sealed class QuickInputWatcher
     private int _snipMdown;                 // 範囲ドラッグのボタンの押しっぱなし
     private bool _kdDown;                   // 開始キーのエッジ検出（自動リピート対策）
     private IntPtr _hook, _khook;           // WH_MOUSE_LL / WH_KEYBOARD_LL
-    private readonly HookProc _mouseCb;     // GC で collect されないよう生命期ぶん生存
-    private readonly HookProc _keyCb;
+    private readonly Native.HookProc _mouseCb;     // GC で collect されないよう生命期ぶん生存
+    private readonly Native.HookProc _keyCb;
 
     private readonly ManualResetEventSlim _want = new(false);
     private readonly ManualResetEventSlim _quit = new(false);
@@ -543,7 +508,7 @@ public sealed class QuickInputWatcher
         {
             AppLog.Error(Lang.T("入力フック（マウス）で想定外", "Unexpected error in the input hook (mouse)"), e);
         }
-        return CallNextHookEx(_hook, nCode, wParam, lParam);
+        return Native.CallNextHookEx(_hook, nCode, wParam, lParam);
     }
 
     // ---------------- キーボードフック ----------------
@@ -552,10 +517,10 @@ public sealed class QuickInputWatcher
     private int Mods()
     {
         var m = 0;
-        if ((GetAsyncKeyState(VkControl) & 0x8000) != 0) m |= Binding.ModCtrl;
-        if ((GetAsyncKeyState(VkShift) & 0x8000) != 0) m |= Binding.ModShift;
-        if ((GetAsyncKeyState(VkMenu) & 0x8000) != 0) m |= Binding.ModAlt;
-        if ((GetAsyncKeyState(VkLwin) & 0x8000) != 0 || (GetAsyncKeyState(VkRwin) & 0x8000) != 0)
+        if ((Native.GetAsyncKeyState(VkControl) & 0x8000) != 0) m |= Binding.ModCtrl;
+        if ((Native.GetAsyncKeyState(VkShift) & 0x8000) != 0) m |= Binding.ModShift;
+        if ((Native.GetAsyncKeyState(VkMenu) & 0x8000) != 0) m |= Binding.ModAlt;
+        if ((Native.GetAsyncKeyState(VkLwin) & 0x8000) != 0 || (Native.GetAsyncKeyState(VkRwin) & 0x8000) != 0)
             m |= Binding.ModWin;
         return m;
     }
@@ -663,7 +628,7 @@ public sealed class QuickInputWatcher
         {
             AppLog.Error(Lang.T("入力フック（キーボード）で想定外", "Unexpected error in the input hook (keyboard)"), e);
         }
-        return CallNextHookEx(_khook, nCode, wParam, lParam);
+        return Native.CallNextHookEx(_khook, nCode, wParam, lParam);
     }
 
     private static bool IsModVk(int vk) => vk is
@@ -679,7 +644,7 @@ public sealed class QuickInputWatcher
         {
             try
             {
-                var hhk = SetWindowsHookExW(WhMouseLl, _mouseCb, GetModuleHandleW(null), 0);
+                var hhk = Native.SetWindowsHookExW(WhMouseLl, _mouseCb, Native.GetModuleHandleW(null), 0);
                 _hook = hhk;
                 if (hhk == IntPtr.Zero)
                 {
@@ -698,7 +663,7 @@ public sealed class QuickInputWatcher
         {
             try
             {
-                var hhk = SetWindowsHookExW(WhKeyboardLl, _keyCb, GetModuleHandleW(null), 0);
+                var hhk = Native.SetWindowsHookExW(WhKeyboardLl, _keyCb, Native.GetModuleHandleW(null), 0);
                 _khook = hhk;
                 if (hhk == IntPtr.Zero)
                 {
@@ -727,7 +692,7 @@ public sealed class QuickInputWatcher
     {
         if (which == "m" && _hook != IntPtr.Zero)
         {
-            try { UnhookWindowsHookEx(_hook); }
+            try { Native.UnhookWindowsHookEx(_hook); }
             catch (Exception e) { AppLog.Error(Lang.T("クイック入力フック解除で例外", "Exception while removing the quick input hook"), e); }
             _hook = IntPtr.Zero;
             Volatile.Write(ref _drag, null);
@@ -738,7 +703,7 @@ public sealed class QuickInputWatcher
         }
         else if (which == "k" && _khook != IntPtr.Zero)
         {
-            try { UnhookWindowsHookEx(_khook); }
+            try { Native.UnhookWindowsHookEx(_khook); }
             catch (Exception e) { AppLog.Error(Lang.T("ホットキーフック解除で例外", "Exception while removing the hotkey hook"), e); }
             _khook = IntPtr.Zero;
             _hotDown = false;
@@ -774,16 +739,16 @@ public sealed class QuickInputWatcher
                 continue;
             }
             // フックの配布にはメッセージ取得が必須。20ms周期でON/OFF・終了も見る
-            MsgWaitForMultipleObjectsEx(0, IntPtr.Zero, 20, QsAllInput, MwmoInputAvailable);
-            while (PeekMessageW(out var msg, IntPtr.Zero, 0, 0, PmRemove))
+            Native.MsgWaitForMultipleObjectsEx(0, IntPtr.Zero, 20, QsAllInput, MwmoInputAvailable);
+            while (Native.PeekMessageW(out var msg, IntPtr.Zero, 0, 0, PmRemove))
             {
                 if (msg.message == WmQuit)
                 {
                     _quit.Set();
                     break;
                 }
-                TranslateMessage(ref msg);
-                DispatchMessageW(ref msg);
+                Native.TranslateMessage(ref msg);
+                Native.DispatchMessageW(ref msg);
             }
         }
         UnhookAll();

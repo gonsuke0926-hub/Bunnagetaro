@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -43,7 +44,6 @@ public class QuickBarTests : IDisposable
 
     private static void OnSta(Action body) => TestUtil.OnSta(body, 60);
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     [Fact]
     public void J36_離しが見えないPollは1回目は見送り_2回続いた時だけ取り消す()

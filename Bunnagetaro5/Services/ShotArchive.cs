@@ -246,29 +246,11 @@ public static class ShotArchive
 
     private static string Trunc(string s, int n) => s.Length > n ? s[..n] : s;
 
-    [StructLayout(LayoutKind.Sequential)]
-    private sealed class MemoryStatusEx
-    {
-        public uint dwLength;   // Marshal.SizeOf の値填入（MSVC の sizeof(MEMORYSTATUSEX) と同じ）
-        public uint dwMemoryLoad;
-        public ulong ullTotalPhys;
-        public ulong ullAvailPhys;
-        public ulong ullTotalPageFile;
-        public ulong ullAvailPageFile;
-        public ulong ullTotalVirtual;
-        public ulong ullAvailVirtual;
-        public ulong ullAvailExtendedVirtual;
-    }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatusEx lpBuffer);
-
     private static bool TryTotalRamGb(out double ramGb)
     {
         ramGb = 0;
-        var m = new MemoryStatusEx { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(MemoryStatusEx)) };
-        if (!GlobalMemoryStatusEx(m)) return false;
+        var m = new Native.MemoryStatusEx { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(Native.MemoryStatusEx)) };
+        if (!Native.GlobalMemoryStatusEx(m)) return false;
         ramGb = Math.Round(m.ullTotalPhys / Math.Pow(2, 30), 1, MidpointRounding.ToEven);
         return true;
     }

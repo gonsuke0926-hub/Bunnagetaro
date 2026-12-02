@@ -8,6 +8,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -31,7 +32,6 @@ public class WindowVisibilityTests : IDisposable
         try { Directory.Delete(_temp, true); } catch { }
     }
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     [Fact]
     public void J90_閉じる途中と終わる途中で見回りが回っても外の解答欄とバーが出し直されない()

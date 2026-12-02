@@ -1,4 +1,4 @@
-# スクショはローカルAIにぶん投げろ！ v1.6.1
+# スクショはローカルAIにぶん投げろ！ v1.6.2
 
 [English](README.md) | **日本語**
 
@@ -43,7 +43,7 @@
 
 ### 1. zip を展開して起動する
 
-1. `Bunnagetaro-v1.6.1-win-x64.zip` を右クリックし、「すべて展開」で任意のフォルダへ展開します。
+1. `Bunnagetaro-v1.6.2-win-x64.zip` を右クリックし、「すべて展開」で任意のフォルダへ展開します。
 2. 展開した中の `Bunnagetaro` フォルダを開き、`Bunnagetaro.exe` を起動します。
    - `Bunnagetaro.exe` だけを別の場所へ移動すると動作しません（同じフォルダの DLL や `Models` フォルダが必要です）。デスクトップなどから起動したい場合はショートカットを作成してください。
    - 初回起動時に Windows SmartScreen の警告が出た場合は、「詳細情報」→「実行」を選択してください。
@@ -78,7 +78,7 @@
 - 必要な環境: Windows 10 / 11 (64bit)、[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 
 ```bat
-git clone https://github.com/gonsuke0926-hub/Bunnagetaro.git
+git clone https://github.com/pirorish/Bunnagetaro.git
 cd Bunnagetaro
 dotnet build Bunnagetaro5.sln
 ```

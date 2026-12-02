@@ -5,6 +5,7 @@ using System.Windows;
 using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -25,7 +26,6 @@ public class LayoutRevealTests : IDisposable
 
     public void Dispose() { try { Directory.Delete(_temp, true); } catch { } }
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     private MainWindow Open(string place)
     {

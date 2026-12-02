@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -65,10 +66,6 @@ public class PanelPerfTests : IDisposable
         if (err is not null) throw err;
         return result;
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, System.Reflection.BindingFlags.NonPublic |
-                                 System.Reflection.BindingFlags.Instance)?.GetValue(o);
 
     private MainWindow NewPanel(out AnswerPanel panel)
     {

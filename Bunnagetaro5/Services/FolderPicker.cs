@@ -9,28 +9,6 @@ namespace Bunnagetaro5.Services;
 /// </summary>
 public static class FolderPicker
 {
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct BROWSEINFO
-    {
-        public IntPtr hwndOwner;
-        public IntPtr pidlRoot;
-        public string pszDisplayName;
-        public string lpszTitle;
-        public uint ulFlags;
-        public IntPtr lpfn;
-        public IntPtr lParam;
-        public int iImage;
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr SHBrowseForFolderW(ref BROWSEINFO lpbi);
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool SHGetPathFromIDListW(IntPtr pidl, IntPtr pszPath);
-
-    [DllImport("ole32.dll")]
-    private static extern IntPtr CoTaskMemFree(IntPtr pv);
-
     private const uint BIF_RETURNONLYFSDIRS = 0x0001;   // ファイルシステムの実フォルダだけ
     private const uint BIF_NEWDIALOGSTYLE = 0x0040;     // 近代の見た目（リボン風の新規作成付き）
     private const uint BIF_EDITBOX = 0x0010;            // 名前行（フォルダ名を直接編集できる）
@@ -39,7 +17,7 @@ public static class FolderPicker
     /// <summary>フォルダを選ばせ、選ばれたパスを返す。キャンセルなら null。</summary>
     public static string? Pick(IntPtr ownerHwnd, string title)
     {
-        var bi = new BROWSEINFO
+        var bi = new Native.BROWSEINFO
         {
             hwndOwner = ownerHwnd,
             pidlRoot = IntPtr.Zero,
@@ -50,7 +28,7 @@ public static class FolderPicker
             lParam = IntPtr.Zero,
             iImage = 0,
         };
-        IntPtr pidl = SHBrowseForFolderW(ref bi);
+        IntPtr pidl = Native.SHBrowseForFolderW(ref bi);
         if (pidl == IntPtr.Zero) return null;
         try
         {
@@ -58,12 +36,12 @@ public static class FolderPicker
             IntPtr buf = Marshal.AllocHGlobal(2 * 1024);
             try
             {
-                if (!SHGetPathFromIDListW(pidl, buf)) return null;
+                if (!Native.SHGetPathFromIDListW(pidl, buf)) return null;
                 string path = Marshal.PtrToStringUni(buf) ?? "";
                 return path.Length == 0 ? null : path;
             }
             finally { Marshal.FreeHGlobal(buf); }
         }
-        finally { CoTaskMemFree(pidl); }
+        finally { Native.CoTaskMemFree(pidl); }
     }
 }

@@ -14,6 +14,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using WpfMath.Controls;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -61,9 +62,6 @@ public class PanelMathTests : IDisposable
         if (err is not null) throw err;
         return result;
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private static object? CallPriv(object o, string name)
         => o.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!

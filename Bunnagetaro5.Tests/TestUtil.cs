@@ -1,5 +1,6 @@
 // テストで共通に使うお助け（窓のテスト用のスレッド・少し待つ・画面の部品の読み込み）
 using System;
+using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -43,6 +44,14 @@ internal static class TestUtil
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         { Source = new Uri("pack://application:,,,/Bunnagetaro;component/Theme/Controls.xaml") });
     }
+
+    /// <summary>中の値（フィールド）を型つきで読む。public・private どちらも、無ければ NullReference（リフレクション。テスト用）</summary>
+    internal static T Get<T>(object o, string name)
+        => (T)o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)!.GetValue(o)!;
+
+    /// <summary>private なフィールドの値を読む（無ければ null。リフレクション。テスト用）</summary>
+    internal static object? Fld(object o, string name)
+        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     /// <summary>cond() が true になるか timeoutMs が過ぎるまで、stepMs ずつ Pump して待つ。最後の cond() の値を返す</summary>
     internal static bool WaitUntil(Func<bool> cond, int timeoutMs, int stepMs = 20)

@@ -24,7 +24,7 @@ internal sealed class TaskbarFront : IDisposable
     private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
 
     private readonly Func<IEnumerable<IntPtr>> _windows;
-    private readonly WinEventProc _proc;   // GC されないよう保持
+    private readonly Native.WinEventProc _proc;   // GC されないよう保持
     private readonly IntPtr _hook;
     private readonly uint _pid = (uint)Environment.ProcessId;
     private readonly object _lk = new();
@@ -38,9 +38,9 @@ internal sealed class TaskbarFront : IDisposable
 
     private bool RealAppIsForeground()
     {
-        var fg = GetForegroundWindow();
+        var fg = Native.GetForegroundWindow();
         if (fg == IntPtr.Zero) return false;
-        GetWindowThreadProcessId(fg, out uint pid);
+        Native.GetWindowThreadProcessId(fg, out uint pid);
         return pid == _pid;
     }
 
@@ -58,7 +58,7 @@ internal sealed class TaskbarFront : IDisposable
         AppIsForeground = RealAppIsForeground;
         try
         {
-            _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT);
+            _hook = Native.SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, WINEVENT_OUTOFCONTEXT);
             if (_hook == IntPtr.Zero) AppLog.Warning(Lang.T("TaskbarFront: SetWinEventHook に失敗（タスクバーより手前へ出し直すのは置いた時だけ）", "TaskbarFront: SetWinEventHook failed (the window is brought in front of the taskbar only when placed)"));
         }
         catch (Exception ex) { AppLog.Error("TaskbarFront: hook", ex); }
@@ -68,7 +68,7 @@ internal sealed class TaskbarFront : IDisposable
     internal void OnForeground(IntPtr hwnd)
     {
         if (_disposed || hwnd == IntPtr.Zero) return;
-        GetWindowThreadProcessId(hwnd, out uint pid);
+        Native.GetWindowThreadProcessId(hwnd, out uint pid);
         if (pid != _pid)
         {
             // タスクバーやほかのアプリがアクティブになったら、見張りの途中でもやめる（タスクバーを押したら裏に回る）
@@ -110,7 +110,7 @@ internal sealed class TaskbarFront : IDisposable
                 bool anyLower = false;
                 foreach (var h in targets)
                 {
-                    if (!IsWindow(h) || !IsWindowVisible(h) || !Native.GetWindowRect(h, out var r))
+                    if (!Native.IsWindow(h) || !Native.IsWindowVisible(h) || !Native.GetWindowRect(h, out var r))
                         continue;
                     bool outside = Native.OutsideWorkArea(r);
                     if (!outside && !anyLower) continue;
@@ -140,10 +140,10 @@ internal sealed class TaskbarFront : IDisposable
     private static HashSet<IntPtr> Trays()
     {
         var set = new HashSet<IntPtr>();
-        var t = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+        var t = Native.FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
         if (t != IntPtr.Zero) set.Add(t);
         var s = IntPtr.Zero;
-        while ((s = FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) set.Add(s);
+        while ((s = Native.FindWindowEx(IntPtr.Zero, s, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) set.Add(s);
         return set;
     }
 
@@ -151,7 +151,7 @@ internal sealed class TaskbarFront : IDisposable
     private static bool TrayAbove(IntPtr h, HashSet<IntPtr> trays)
     {
         if (trays.Count == 0) return false;
-        for (var p = GetWindow(h, GW_HWNDPREV); p != IntPtr.Zero; p = GetWindow(p, GW_HWNDPREV))
+        for (var p = Native.GetWindow(h, GW_HWNDPREV); p != IntPtr.Zero; p = Native.GetWindow(p, GW_HWNDPREV))
             if (trays.Contains(p)) return true;
         return false;
     }
@@ -165,7 +165,7 @@ internal sealed class TaskbarFront : IDisposable
     public void Dispose()
     {
         _disposed = true;
-        try { if (_hook != IntPtr.Zero) UnhookWinEvent(_hook); } catch { }
+        try { if (_hook != IntPtr.Zero) Native.UnhookWinEvent(_hook); } catch { }
         Thread? th;
         lock (_lk) th = _thread;
         th?.Join(200);
@@ -173,14 +173,4 @@ internal sealed class TaskbarFront : IDisposable
 
     private const uint GW_HWNDPREV = 3;
     private const uint SWP_ASYNCWINDOWPOS = 0x4000;
-
-    private delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
-    [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
-    [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
-    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
-    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string? name);
 }

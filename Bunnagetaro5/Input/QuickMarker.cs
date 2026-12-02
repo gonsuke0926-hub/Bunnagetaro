@@ -43,7 +43,7 @@ internal sealed class QuickMarker : IDisposable
     private bool _reqExt;                 // 外から矩形を渡される形（カーソルを追わない）
     private (int X, int Y, int W, int H) _extRect;
     private bool _reqAllowCapture;        // 次の Start で使う「配信・録画に映す」設定
-    private WndProc? _proc;               // GC されないよう保持
+    private Native.WndProc? _proc;               // GC されないよう保持
     private readonly ManualResetEventSlim _ready = new(false);
 
     /// <summary>accentRgb: 枠の色。border: 枠の太さ（物理px）</summary>
@@ -71,7 +71,7 @@ internal sealed class QuickMarker : IDisposable
     /// <summary>四角を追っている最中（Start 済みで Stop 前）</summary>
     public bool Active => _active;
     /// <summary>窓が画面に出ているか</summary>
-    public bool IsShown => _hwnd != IntPtr.Zero && IsWindowVisible(_hwnd);
+    public bool IsShown => _hwnd != IntPtr.Zero && Native.IsWindowVisible(_hwnd);
     /// <summary>テスト用: 窓ハンドル</summary>
     internal IntPtr Hwnd => _hwnd;
 
@@ -89,7 +89,7 @@ internal sealed class QuickMarker : IDisposable
         if (_failed || _disposed) return false;
         if (!EnsureThread()) return false;
         lock (_lk) { _req = (x0, y0, minW, minH); _reqExt = false; }
-        return PostMessage(_hwnd, WM_START, IntPtr.Zero, IntPtr.Zero);
+        return Native.PostMessageNoEntry(_hwnd, WM_START, IntPtr.Zero, IntPtr.Zero);
     }
 
     /// <summary>カーソルを追わず、外から渡す矩形（Place）へ動く形で始める。出せなければ false。
@@ -99,7 +99,7 @@ internal sealed class QuickMarker : IDisposable
         if (_failed || _disposed) return false;
         if (!EnsureThread()) return false;
         lock (_lk) { _reqExt = true; _extRect = (x, y, Math.Max(1, w), Math.Max(1, h)); }
-        return PostMessage(_hwnd, WM_START, IntPtr.Zero, IntPtr.Zero);
+        return Native.PostMessageNoEntry(_hwnd, WM_START, IntPtr.Zero, IntPtr.Zero);
     }
 
     /// <summary>外から矩形を渡す（物理px。最後の値が次の1フレームで置かれる）</summary>
@@ -111,7 +111,7 @@ internal sealed class QuickMarker : IDisposable
     /// <summary>隠して待機（CPU 0）へ戻す。何度呼んでもよい</summary>
     public void Stop()
     {
-        if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_STOP, IntPtr.Zero, IntPtr.Zero);
+        if (_hwnd != IntPtr.Zero) Native.PostMessageNoEntry(_hwnd, WM_STOP, IntPtr.Zero, IntPtr.Zero);
     }
 
     /// <summary>Stop して、窓が実際に消えるまで少し待つ（撮影の前の確認用。最大 timeoutMs）</summary>
@@ -148,7 +148,7 @@ internal sealed class QuickMarker : IDisposable
         if (_disposed) return;
         _disposed = true;
         _active = false;
-        if (_hwnd != IntPtr.Zero) PostMessage(_hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        if (_hwnd != IntPtr.Zero) Native.PostMessageNoEntry(_hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
         _th?.Join(1000);
     }
 
@@ -160,15 +160,15 @@ internal sealed class QuickMarker : IDisposable
         {
             _proc = Proc;
             string cls = "Bunnagetaro5QuickMarker_" + Environment.ProcessId + "_" + GetHashCode();
-            var wc = new WNDCLASSEX
+            var wc = new Native.WNDCLASSEX
             {
-                cbSize = Marshal.SizeOf<WNDCLASSEX>(),
+                cbSize = Marshal.SizeOf<Native.WNDCLASSEX>(),
                 lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_proc),
-                hInstance = GetModuleHandle(null),
+                hInstance = Native.GetModuleHandle(null),
                 lpszClassName = cls,
             };
-            if (RegisterClassEx(ref wc) == 0) throw new InvalidOperationException("RegisterClassEx " + Marshal.GetLastWin32Error());
-            var h = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT,
+            if (Native.RegisterClassEx(ref wc) == 0) throw new InvalidOperationException("RegisterClassEx " + Marshal.GetLastWin32Error());
+            var h = Native.CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT,
                 cls, "", WS_POPUP, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, wc.hInstance, IntPtr.Zero);
             if (h == IntPtr.Zero) throw new InvalidOperationException("CreateWindowEx " + Marshal.GetLastWin32Error());
             Native.ApplyCaptureAffinity(h, false);
@@ -201,6 +201,7 @@ internal sealed class QuickMarker : IDisposable
                 bool allowCapture;
                 lock (_lk) { _cur = _req; _curExt = _reqExt; (_colorRef, _alpha, _border) = _reqStyle; allowCapture = _reqAllowCapture; _shownRect = null; }
                 Native.ApplyCaptureAffinity(hwnd, allowCapture);
+                Interlocked.Exchange(ref _shownAtTicks, 0);
                 _shown = false;
                 _last = default;
                 _lastBelow = false;
@@ -210,7 +211,7 @@ internal sealed class QuickMarker : IDisposable
                 return IntPtr.Zero;
             case WM_STOP:
                 _active = false;
-                ShowWindow(hwnd, 0 /* SW_HIDE */);
+                Native.ShowWindow(hwnd, 0 /* SW_HIDE */);
                 _shown = false;
                 _last = default;
                 // 隠した後で枠を消しておく（次に出す時に前の枠が1フレーム見えない。塗るのは枠の帯だけ）
@@ -220,13 +221,13 @@ internal sealed class QuickMarker : IDisposable
             case 0x0014: // WM_ERASEBKGND: 中身は UpdateLayeredWindow の絵だけ。何も塗らない
                 return new IntPtr(1);
             case WM_CLOSE:
-                DestroyWindow(hwnd);
+                Native.DestroyWindow(hwnd);
                 return IntPtr.Zero;
             case WM_DESTROY:
-                PostQuitMessage(0);
+                Native.PostQuitMessage(0);
                 return IntPtr.Zero;
         }
-        return DefWindowProc(hwnd, msg, wp, lp);
+        return Native.DefWindowProc(hwnd, msg, wp, lp);
     }
 
     private void Loop()
@@ -236,10 +237,10 @@ internal sealed class QuickMarker : IDisposable
             if (!_active)
             {
                 // 待機: メッセージが来るまで眠る（CPU 0）
-                int r = GetMessage(out var m, IntPtr.Zero, 0, 0);
+                int r = Native.GetMessage(out var m, IntPtr.Zero, 0, 0);
                 if (r <= 0) return;
-                TranslateMessage(ref m);
-                DispatchMessage(ref m);
+                Native.TranslateMessage(ref m);
+                Native.DispatchMessage(ref m);
                 continue;
             }
             // 1) 画面の1フレームを待つ
@@ -257,11 +258,11 @@ internal sealed class QuickMarker : IDisposable
                     if (!FlushFrame()) { Thread.Sleep(8); break; }
             }
             // 5) 溜まったメッセージを捌く
-            while (PeekMessage(out var pm, IntPtr.Zero, 0, 0, PM_REMOVE))
+            while (Native.PeekMessage(out var pm, IntPtr.Zero, 0, 0, PM_REMOVE))
             {
                 if (pm.message == WM_QUIT) return;
-                TranslateMessage(ref pm);
-                DispatchMessage(ref pm);
+                Native.TranslateMessage(ref pm);
+                Native.DispatchMessage(ref pm);
             }
         }
     }
@@ -321,13 +322,20 @@ internal sealed class QuickMarker : IDisposable
             return;
         _drawnArgb = argb;
         if (!_shown)
-            SetWindowPos(_hwnd, new IntPtr(-1), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_SHOWWINDOW | 0x1 /* NOSIZE */ | 0x2 /* NOMOVE */);
+        {
+            Native.SetWindowPos(_hwnd, new IntPtr(-1), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_SHOWWINDOW | 0x1 /* NOSIZE */ | 0x2 /* NOMOVE */);
+            Interlocked.Exchange(ref _shownAtTicks, Stopwatch.GetTimestamp());
+        }
         _last = rc;
         lock (_lk) _shownRect = rc;   // 調べ用（UI のスレッドから読む）
         _shown = true;
     }
 
     private (int X, int Y, int W, int H)? _shownRect;
+    private long _shownAtTicks;
+
+    /// <summary>今回の Start の後で四角を初めて画面に出した時刻（Stopwatch）。まだなら 0</summary>
+    internal long ShownAtTicks => Interlocked.Read(ref _shownAtTicks);
 
     /// <summary>追うカーソルの位置（物理px）。テストで本物のマウスに頼らないよう差し替えられる</summary>
     internal volatile Func<(int X, int Y)?> CursorProvider = Geom.CursorPos;
@@ -392,51 +400,4 @@ internal sealed class QuickMarker : IDisposable
         return new Native.RECT { Left = v.Left + 1, Top = v.Top + 1, Right = v.Right - 1, Bottom = v.Bottom - 1 };
     }
 
-    // ---------------- Win32 ----------------
-
-    private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct WNDCLASSEX
-    {
-        public int cbSize; public uint style; public IntPtr lpfnWndProc; public int cbClsExtra, cbWndExtra;
-        public IntPtr hInstance, hIcon, hCursor, hbrBackground;
-        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszMenuName;
-        [MarshalAs(UnmanagedType.LPWStr)] public string lpszClassName;
-        public IntPtr hIconSm;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MSG
-    {
-        public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public int ptX, ptY;
-    }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ushort RegisterClassEx(ref WNDCLASSEX c);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr CreateWindowEx(uint ex, string cls, string name, uint style, int x, int y, int w, int h,
-        IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
-    [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr h, uint m, IntPtr w, IntPtr l);
-    [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr h);
-    [DllImport("user32.dll")] private static extern void PostQuitMessage(int code);
-    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
-    [DllImport("user32.dll")] private static extern int GetMessage(out MSG m, IntPtr h, uint min, uint max);
-    [DllImport("user32.dll")] private static extern bool PeekMessage(out MSG m, IntPtr h, uint min, uint max, uint remove);
-    [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG m);
-    [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref MSG m);
-    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
-    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr o);
-    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
-    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
-    [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
-    [DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFO bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
-    [StructLayout(LayoutKind.Sequential)] private struct BITMAPINFO { public int Size, W, H; public short Planes, Bpp; public int Comp, SizeImg, XPpm, YPpm, ClrUsed, ClrImp; }
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-    [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int W, H; }
-    [StructLayout(LayoutKind.Sequential)] private struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UpdateLayeredWindow(IntPtr h, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pptSrc, uint crKey, ref BLENDFUNCTION pblend, uint flags);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
 }

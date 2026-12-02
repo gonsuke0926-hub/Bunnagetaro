@@ -10,6 +10,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Input;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -51,7 +52,6 @@ public class SnipTests : IDisposable
 
     private static void OnSta(Action body) => TestUtil.OnSta(body, 60);
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     private MainWindow NewWindow()
     {

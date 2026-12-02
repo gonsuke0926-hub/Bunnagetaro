@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -289,9 +290,6 @@ public class KatexTests : IDisposable
         var end = DateTime.UtcNow.AddMilliseconds(ms);
         while (!cond() && DateTime.UtcNow < end) await Task.Delay(30);
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private (MainWindow W, AnswerPanel Panel) NewPanel()
     {

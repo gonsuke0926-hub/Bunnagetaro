@@ -63,7 +63,7 @@ public static class ScreenShot
         }
         finally
         {
-            DeleteObject(h);
+            Native.DeleteObject(h);
         }
     }
 
@@ -76,7 +76,4 @@ public static class ScreenShot
         enc.Save(ms);
         return ms.ToArray();
     }
-
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr hObject);
 }

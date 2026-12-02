@@ -322,8 +322,15 @@ internal sealed class QuickThrowController : IBindingHost
     /// <summary>ダミー枠の有無（テスト用）</summary>
     internal QuickMarker? Marker => _marker;
 
+    /// <summary>四角を描き始めた回数。離した時に覚え、遅れて届いた「四角を消す」が次の回の四角を消さないようにする</summary>
+    private int _markerGen;
+
+    /// <summary>テスト用: 今の回の番号</summary>
+    internal int MarkerGen => _markerGen;
+
     private void StartMarker(int x, int y)
     {
+        _markerGen++;
         try
         {
             if (_marker is null)
@@ -648,15 +655,29 @@ internal sealed class QuickThrowController : IBindingHost
         _quickEngaged = false;
         _quickDownPt = (x, y);
         _quickPreRect = null;
+        _pressTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+        // 四角（ダミー枠）は一番先に描き始める。ダミー枠は自分のスレッドで描くので、下のキャプチャ窓の用意を待たない
+        // （窓が閉じていると用意で窓を4つ作る。しばらく放っておいた後の1発目は特に遅く、その間ずっと四角が見えなかった）
+        _markerOn = marker;
+        if (marker) StartMarker(x, y);   // 四角を描く間はダミー枠だけが付いてくる（本物の窓は離すまで隠したまま）
         // 案内・旧訳と窓外の旧訳stripも描き始めには消す。窓と同じ100msの薄れ
         // （撮影前の隠しは TranslateNow が即でやる。どちらも撮影には元から写らない＝affinity）
         _ops.QuickHidePanels(x, y);
+        bool hadCapture = _ops.CaptureAlive();
         var cap = _ops.EnsureCaptureForQuick();
+        try
+        {
+            double prepMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _pressTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            AppLog.Info(Lang.T($"quick press: キャプチャ窓の用意 {prepMs:0}ms（{(hadCapture ? "開いていた" : "閉じていたので作った")}）",
+                               $"quick press: capture window ready in {prepMs:0}ms ({(hadCapture ? "was open" : "was closed, created")})"));
+        }
+        catch { }
         if (cap is null)
         {
             // 窓が未開でも使えるのがこの機能の肝。開いた窓は同じtick内で消すので
             // 跳滅は見えない
             _setStatus(Lang.T("クイック失敗（ログ参照）", "Quick throw failed (see log)"));
+            StopMarker();
             SetFollow(false);
             return;
         }
@@ -670,10 +691,11 @@ internal sealed class QuickThrowController : IBindingHost
         _ops.QuickHideWindow(x, y);
         // 範囲ドラッグ（marker=false）はダミー枠を出さない。枠は覆いが明るい所と同じ描画の中で描く（別の窓だとずれる）。
         // 前のクイックで作った _marker が残っていても止めたまま使わない
-        _markerOn = marker;
-        if (marker) StartMarker(x, y);   // 四角を描く間はダミー枠だけが付いてくる（本物の窓は離すまで隠したまま）
-        else StopMarker();
+        if (!marker) StopMarker();
     }
+
+    /// <summary>押した時刻（Stopwatch）。四角が出るまでの時間をログに出す</summary>
+    private long _pressTicks;
 
     /// <summary>取り消し・終了時: 窓を消した前へ戻して必ず見せる。
     /// 消える側と同じく戻る側もふわっとフェードで揃える</summary>
@@ -737,8 +759,12 @@ internal sealed class QuickThrowController : IBindingHost
         {
             var shown = _markerOn ? _marker?.ShownRect : null;
             var cur = Geom.CursorPos();
+            // 押してから四角が初めて出るまでの時間（出ないまま離した時は none）
+            long shownAt = _markerOn && _marker is { } mk ? mk.ShownAtTicks : 0;
+            string markerAfter = shownAt != 0 && _pressTicks != 0
+                ? $"{(shownAt - _pressTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0}ms" : "none";
             AppLog.Info($"quick release: hook={rel.X0},{rel.Y0}->{rel.X1},{rel.Y1} place={x},{y} {cw}x{ch} " +
-                        $"marker={(shown is { } m ? $"{m.X},{m.Y} {m.W}x{m.H}" : "-")} " +
+                        $"marker={(shown is { } m ? $"{m.X},{m.Y} {m.W}x{m.H}" : "-")} marker_after={markerAfter} " +
                         $"cursor={(cur is { } c ? $"{c.X},{c.Y}" : "?")}");
         }
         catch { }
@@ -754,8 +780,17 @@ internal sealed class QuickThrowController : IBindingHost
         // 本物が出てからダミーを消す（一瞬の二重表示は可・空白は不可）。本物は新しい大きさで描けるまで
         // DWM で隠している（最長 100ms）ので、出た時に消す。ダミーは撮影に写らない設定（WDA_EXCLUDEFROMCAPTURE）
         var marker = _markerOn ? _marker : null;
+        int gen = _markerGen;
         _ops.AfterQuickShown(() =>
         {
+            // PC が重いと本物が出るのが遅れ、この知らせが次のクイックの描き始めより後に届くことがある。
+            // その時の四角は次の回の物なので消さない（消すと次の回の四角が出ない・小さいまま止まる）
+            if (gen != _markerGen)
+            {
+                AppLog.Info(Lang.T("quick: 前の回の「四角を消す」が遅れて届いたので、次の回の四角は消さない",
+                                   "quick: the previous throw's \"hide the rectangle\" arrived late, so the next throw's rectangle is kept"));
+                return;
+            }
             try { marker?.StopAndWaitHidden(); }
             catch (Exception ex) { AppLog.Error("QuickMarker stop failed", ex); }
         });

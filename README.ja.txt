@@ -1,4 +1,4 @@
-﻿スクショはローカルAIにぶん投げろ！ v1.6.1
+﻿スクショはローカルAIにぶん投げろ！ v1.6.2
 ==========================================
 
 （English: README.txt）
@@ -43,7 +43,7 @@
 ■ 導入手順
 
   1. zip を展開して起動する
-     ・ダウンロードした zip（Bunnagetaro-v1.6.1-win-x64.zip）を右クリックし、
+     ・ダウンロードした zip（Bunnagetaro-v1.6.2-win-x64.zip）を右クリックし、
        「すべて展開」で任意のフォルダへ展開します。
      ・展開した中の Bunnagetaro フォルダを開き、Bunnagetaro.exe を起動します。
        ※ exe だけを別の場所へ移動すると動作しません（同じフォルダの DLL や Models フォルダが必要です）。
@@ -116,7 +116,7 @@
 ■ ソースコード
 
   ソースコードは GitHub で公開しています:
-  https://github.com/gonsuke0926-hub/Bunnagetaro
+  https://github.com/pirorish/Bunnagetaro
 
 
 ■ ライセンス

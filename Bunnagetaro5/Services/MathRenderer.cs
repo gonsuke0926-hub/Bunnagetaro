@@ -192,8 +192,8 @@ public static class MathRenderer
                 try
                 {
                     var h = new WindowInteropHelper(win).Handle;
-                    long ex = GetWindowLongPtr(h, -20).ToInt64();
-                    SetWindowLongPtr(h, -20, new IntPtr(ex | 0x80 | 0x08000000)); // TOOLWINDOW | NOACTIVATE
+                    long ex = Native.GetWindowLongPtrW(h, -20).ToInt64();
+                    Native.SetWindowLongPtrW(h, -20, new IntPtr(ex | 0x80 | 0x08000000)); // TOOLWINDOW | NOACTIVATE
                     HwndSource.FromHwnd(h)?.AddHook(MinMaxHook);
                 }
                 catch { }
@@ -544,7 +544,4 @@ public static class MathRenderer
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)]
     private struct MINMAXINFO { public POINT ptReserved, ptMaxSize, ptMaxPosition, ptMinTrackSize, ptMaxTrackSize; }
-
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
 }

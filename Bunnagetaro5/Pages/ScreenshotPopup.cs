@@ -34,7 +34,7 @@ public sealed class ScreenshotPopup : Window
             var hwnd = new WindowInteropHelper(this).EnsureHandle();   // OnSourceInitialized → ApplySize も走る
             if (Owner is null || _bmp is null) return;
             // 最終の大きさ = 画像の大きさ + 枠・タイトルバー（作った HWND の窓矩形と内側の差）
-            if (!Native.GetWindowRect(hwnd, out var wr) || !GetClientRect(hwnd, out var cr)) return;
+            if (!Native.GetWindowRect(hwnd, out var wr) || !Native.GetClientRect(hwnd, out var cr)) return;
             var dpi = VisualTreeHelper.GetDpi(Owner);
             double chromeW = ((wr.Right - wr.Left) - (cr.Right - cr.Left)) / dpi.DpiScaleX;
             double chromeH = ((wr.Bottom - wr.Top) - (cr.Bottom - cr.Top)) / dpi.DpiScaleY;
@@ -44,9 +44,6 @@ public sealed class ScreenshotPopup : Window
         }
         catch (Exception ex) { AppLog.Error("popup preplace failed", ex); }
     }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool GetClientRect(IntPtr hWnd, out Native.RECT rect);
 
     /// <summary>
     /// 画像1px=画面1物理px にした時のDIP寸法を、上限（作業領域の8割・DIP）に収まるよう

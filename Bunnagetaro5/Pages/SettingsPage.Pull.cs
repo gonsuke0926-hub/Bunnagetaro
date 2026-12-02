@@ -11,7 +11,7 @@ using Bunnagetaro5.Services;
 
 namespace Bunnagetaro5.Pages;
 
-/// <summary>設定ページの「モデル」カード（既定モデルの一覧・ほかのモデル）。SettingsPage の partial class。</summary>
+/// <summary>設定ページの「モデル」カード（既定モデルの一覧・ほかのモデル）。SettingsPage の partial class。MODEL_PULL_ROUND1 J168〜J172。</summary>
 public partial class SettingsPage
 {
     /// <summary>既定モデル欄の1件。SizeJa/SizeEn は入れる前に出す目安（空なら入っているときだけ実際の大きさを出す）。</summary>
@@ -74,16 +74,6 @@ public partial class SettingsPage
         public void Report(OllamaClient.PullProgress value) => _on(value);
     }
 
-    private static Brush ThemeBrush(string key, Color fallback)
-    {
-        if (Application.Current?.TryFindResource(key) is Brush b) return b;
-        var nb = new SolidColorBrush(fallback);
-        nb.Freeze();
-        return nb;
-    }
-
-    private static Brush AccentBrush() => ThemeBrush("Accent", Color.FromRgb(0x00, 0x67, 0xC0));
-
     /// <summary>細くて角が丸い進み具合の帯。色はボタンと同じアプリの青（Accent）、下の線は薄い灰色。
     /// 大きさが分かるまでは空のまま（つないでいる間は文だけで知らせる）。</summary>
     private static ProgressBar MakeThinBar(string name)
@@ -93,7 +83,7 @@ public partial class SettingsPage
         track.SetValue(Border.BackgroundProperty, SettingRow.DividerBrush());
         track.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
         var ind = new FrameworkElementFactory(typeof(Border)) { Name = "PART_Indicator" };
-        ind.SetValue(Border.BackgroundProperty, AccentBrush());
+        ind.SetValue(Border.BackgroundProperty, SettingRow.AccentBrush());
         ind.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
         ind.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
         track.AppendChild(ind);
@@ -138,7 +128,7 @@ public partial class SettingsPage
         }
 
         // 入れた・消した・失敗した、の通知バナー（最後の既定モデル行と同じ塊にして、非表示時に余計な区切り線が出ないようにする）
-        _modelNote = new TextBlock { FontSize = 12, Foreground = ThemeBrush("Text", Color.FromRgb(0x1B, 0x1B, 0x1B)), TextWrapping = TextWrapping.Wrap, Name = "ModelNote" };
+        _modelNote = new TextBlock { FontSize = 12, Foreground = SettingRow.Brush("Text", Color.FromRgb(0x1B, 0x1B, 0x1B)), TextWrapping = TextWrapping.Wrap, Name = "ModelNote" };
         _modelNoteBox = new Border
         {
             Background = SettingRow.SubtleSurfaceBrush(),
@@ -205,8 +195,8 @@ public partial class SettingsPage
         ui.InstalledBadge = new Border
         {
             Name = "RecInstalled" + k,
-            Background = ThemeBrush("AccentSoft", Color.FromRgb(0xD6, 0xE8, 0xF8)),
-            BorderBrush = ThemeBrush("AccentSoftBorder", Color.FromRgb(0xA8, 0xCB, 0xEE)),
+            Background = SettingRow.Brush("AccentSoft", Color.FromRgb(0xD6, 0xE8, 0xF8)),
+            BorderBrush = SettingRow.Brush("AccentSoftBorder", Color.FromRgb(0xA8, 0xCB, 0xEE)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(11),
             Padding = new Thickness(9, 2, 9, 2),
@@ -217,7 +207,7 @@ public partial class SettingsPage
                 Text = Lang.T("✓ 入っています", "✓ Installed"),
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = ThemeBrush("AccentSoftText", Color.FromRgb(0x00, 0x46, 0x7F)),
+                Foreground = SettingRow.Brush("AccentSoftText", Color.FromRgb(0x00, 0x46, 0x7F)),
                 TextWrapping = TextWrapping.NoWrap,
             },
         };
@@ -266,14 +256,14 @@ public partial class SettingsPage
         _modelNote.Text = note;
         bool isErr = note.StartsWith("❌", StringComparison.Ordinal);
         _modelNoteBox.Background = isErr
-            ? ThemeBrush("DangerSoft", Color.FromRgb(0xFD, 0xE7, 0xE9))
+            ? SettingRow.Brush("DangerSoft", Color.FromRgb(0xFD, 0xE7, 0xE9))
             : SettingRow.SubtleSurfaceBrush();
         _modelNoteBox.BorderBrush = isErr
-            ? ThemeBrush("DangerSoftBorder", Color.FromRgb(0xF1, 0xB8, 0xBE))
+            ? SettingRow.Brush("DangerSoftBorder", Color.FromRgb(0xF1, 0xB8, 0xBE))
             : SettingRow.CardBorderBrush();
         _modelNote.Foreground = isErr
             ? SettingRow.DangerBrush()
-            : ThemeBrush("Text", Color.FromRgb(0x1B, 0x1B, 0x1B));
+            : SettingRow.Brush("Text", Color.FromRgb(0x1B, 0x1B, 0x1B));
         _modelNoteBox.Visibility = string.IsNullOrEmpty(note) ? Visibility.Collapsed : Visibility.Visible;
     }
 

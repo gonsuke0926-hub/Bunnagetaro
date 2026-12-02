@@ -7,10 +7,11 @@ using System.Windows.Input;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
-/// <summary>キャプチャ窓・バー・解答欄が前に出ている時の Esc で、× と同じくまとめて閉じる（設定で OFF にできる）。
+/// <summary>J174: キャプチャ窓・バー・解答欄が前に出ている時の Esc で、× と同じくまとめて閉じる（設定で OFF にできる）。
 /// 窓を動かしている途中・中の部品が先に Esc を使った時は閉じない</summary>
 public class EscCloseTests : IDisposable
 {
@@ -31,7 +32,6 @@ public class EscCloseTests : IDisposable
         try { Directory.Delete(_temp, true); } catch { }
     }
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     private static KeyEventArgs Esc(System.Windows.Media.Visual target) =>
         new(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, 0, Key.Escape) { RoutedEvent = Keyboard.KeyDownEvent };

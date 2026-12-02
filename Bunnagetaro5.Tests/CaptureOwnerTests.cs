@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -48,9 +49,6 @@ public class CaptureOwnerTests : IDisposable
         if (err is not null) throw err;
         return result;
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private MainWindow NewWindow(out ConfigStore cfg)
     {

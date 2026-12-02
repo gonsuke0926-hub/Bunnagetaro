@@ -6,7 +6,7 @@ namespace Bunnagetaro5.Services;
 /// Win32の呼び出し（P/Invoke）。
 /// 窓の位置・キャプチャ・透過・フックなど、アプリ全体の Win32 をここへまとめる。
 /// </summary>
-public static class Native
+public static partial class Native
 {
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
@@ -42,7 +42,6 @@ public static class Native
     private struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(POINT pt, uint flags);
     [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO mi);
-    [DllImport("user32.dll", EntryPoint = "IsWindowVisible")] private static extern bool IsWindowVisibleNative(IntPtr h);
 
     /// <summary>点 (x,y)（物理px）に一番近いモニタの作業領域（タスクバーを除いた矩形）。取れなければ null</summary>
     public static RECT? WorkAreaAt(int x, int y)
@@ -61,7 +60,7 @@ public static class Native
     /// 最前面の中の一番手前へ出す（位置・大きさは変えない）。タスクバーも最前面の窓なので、後から出し直した方が手前に描かれる</summary>
     public static void RaiseIfOutsideWorkArea(IntPtr h, RECT r)
     {
-        if (h == IntPtr.Zero || !IsWindowVisibleNative(h) || !OutsideWorkArea(r)) return;
+        if (h == IntPtr.Zero || !IsWindowVisible(h) || !OutsideWorkArea(r)) return;
         SetWindowPos(h, new IntPtr(-1) /* HWND_TOPMOST */, 0, 0, 0, 0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }

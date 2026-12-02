@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -79,7 +80,6 @@ public class AutoRestartTests : IDisposable
     private static void OnSta(Action body) => TestUtil.OnSta(body, 90);
 
     private const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     [Fact]
     public void 自動のぶん投げの最中のAutoFireは打ち切って1回だけ投げ直す_人のやめるは予約を消す()

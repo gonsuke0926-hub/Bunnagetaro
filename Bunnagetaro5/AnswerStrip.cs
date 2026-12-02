@@ -280,7 +280,7 @@ public class AnswerStrip : Window
             // 枠の無い窓でも、アクティブが変わると Windows が昔の形のタイトルバー・枠を描きに来て、つかんだ時にちらついた。
             // lParam = -1 で既定の処理に渡すと、枠を描き直さずにアクティブの切り替えだけをする
             handled = true;
-            return DefWindowProc(hwnd, msg, wParam, new IntPtr(-1));
+            return Native.DefWindowProc(hwnd, msg, wParam, new IntPtr(-1));
         }
         if (msg == Native.WM_GETMINMAXINFO)
         {
@@ -336,9 +336,6 @@ public class AnswerStrip : Window
         public Native.RECT rgrc0, rgrc1, rgrc2;
         public IntPtr lppos;
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr DefWindowProc(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
     /// <summary>大きさが変わる時に、古い中身をそのまま残してよい所（前と今の中身の重なり。画面の同じ場所）。
     /// 重なりが無ければ null</summary>

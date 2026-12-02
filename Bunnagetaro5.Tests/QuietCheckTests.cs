@@ -9,6 +9,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -33,9 +34,6 @@ public class QuietCheckTests : IDisposable
     private static void Pump(Dispatcher d, int ms) => TestUtil.Pump(ms);
 
     private static void OnSta(Action body) => TestUtil.OnSta(body, 60, throwOnTimeout: false);
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     [Fact]
     public void 画像もの色はたずねると同じで青く塗らない()

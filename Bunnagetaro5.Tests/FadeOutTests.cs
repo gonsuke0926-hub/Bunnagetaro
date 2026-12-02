@@ -12,6 +12,7 @@ using Bunnagetaro5.Pages;
 using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -38,7 +39,6 @@ public class FadeOutTests : IDisposable
 
     private static void OnSta(Action body) => TestUtil.OnSta(body, 60);
 
-    private static T Get<T>(object o, string name) => (T)o.GetType().GetField(name, F)!.GetValue(o)!;
 
     private MainWindow Open(string place)
     {

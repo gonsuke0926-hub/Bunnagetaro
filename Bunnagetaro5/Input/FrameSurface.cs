@@ -39,16 +39,16 @@ internal sealed class FrameSurface : IDisposable
         if (w <= 0 || h <= 0) return false;
         if (_memDc == IntPtr.Zero)
         {
-            _memDc = CreateCompatibleDC(IntPtr.Zero);
+            _memDc = Native.CreateCompatibleDC(IntPtr.Zero);
             if (_memDc == IntPtr.Zero) return false;
         }
         if (_dib == IntPtr.Zero || _w != w || _h != h)
         {
-            var bmi = new BITMAPINFO { Size = 40, W = w, H = -h, Planes = 1, Bpp = 32 };
-            IntPtr nb = CreateDIBSection(_memDc, ref bmi, 0, out var bits, IntPtr.Zero, 0);
+            var bmi = new Native.BITMAPINFO { Size = 40, W = w, H = -h, Planes = 1, Bpp = 32 };
+            IntPtr nb = Native.CreateDIBSection(_memDc, ref bmi, 0, out var bits, IntPtr.Zero, 0);
             if (nb == IntPtr.Zero) return false;
-            IntPtr prev = SelectObject(_memDc, nb);
-            if (_dib != IntPtr.Zero) DeleteObject(_dib);
+            IntPtr prev = Native.SelectObject(_memDc, nb);
+            if (_dib != IntPtr.Zero) Native.DeleteObject(_dib);
             else _dibOld = prev;
             _dib = nb; _bits = bits; _w = w; _h = h;
         }
@@ -164,34 +164,34 @@ internal sealed class FrameSurface : IDisposable
     internal bool PresentFull(IntPtr hwnd, byte constAlpha)
     {
         if (hwnd == IntPtr.Zero || !Ready) return false;
-        var dst = new POINT { X = _left, Y = _top };
-        var sz = new SIZE { W = _w, H = _h };
-        var src = new POINT();
-        var bf = new BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
-        return UpdateLayeredWindow(hwnd, IntPtr.Zero, ref dst, ref sz, _memDc, ref src, 0, ref bf, 2);
+        var dst = new Native.POINT { X = _left, Y = _top };
+        var sz = new Native.SIZE { W = _w, H = _h };
+        var src = new Native.POINT();
+        var bf = new Native.BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
+        return Native.UpdateLayeredWindow(hwnd, IntPtr.Zero, ref dst, ref sz, _memDc, ref src, 0, ref bf, 2);
     }
 
     /// <summary>絵・位置・大きさはそのままで、窓全体の不透明度だけを変える（hdcSrc = NULL）</summary>
     internal static bool PresentAlpha(IntPtr hwnd, byte constAlpha)
     {
         if (hwnd == IntPtr.Zero) return false;
-        var bf = new BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
-        return UpdateLayeredWindowAlpha(hwnd, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref bf, 2);
+        var bf = new Native.BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
+        return Native.UpdateLayeredWindowAlpha(hwnd, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref bf, 2);
     }
 
     private unsafe bool PresentDirty(IntPtr hwnd, int l, int t, int r, int b, byte constAlpha)
     {
-        var dst = new POINT { X = _left, Y = _top };
-        var sz = new SIZE { W = _w, H = _h };
-        var src = new POINT();
-        var bf = new BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
-        var cl = new RECT { Left = l, Top = t, Right = r, Bottom = b };
-        var info = new UPDATELAYEREDWINDOWINFO
+        var dst = new Native.POINT { X = _left, Y = _top };
+        var sz = new Native.SIZE { W = _w, H = _h };
+        var src = new Native.POINT();
+        var bf = new Native.BLENDFUNCTION { SourceConstantAlpha = constAlpha, AlphaFormat = 1 };
+        var cl = new Native.RECT { Left = l, Top = t, Right = r, Bottom = b };
+        var info = new Native.UPDATELAYEREDWINDOWINFO
         {
-            cbSize = (uint)sizeof(UPDATELAYEREDWINDOWINFO),
+            cbSize = (uint)sizeof(Native.UPDATELAYEREDWINDOWINFO),
             pptDst = &dst, psize = &sz, hdcSrc = _memDc, pptSrc = &src, pblend = &bf, dwFlags = 2, prcDirty = &cl,
         };
-        return UpdateLayeredWindowIndirect(hwnd, ref info);
+        return Native.UpdateLayeredWindowIndirect(hwnd, ref info);
     }
 
     /// <summary>画面座標 (物理px) の画素 (0xAARRGGBB)。DIB の外なら 0（テスト用）</summary>
@@ -207,46 +207,13 @@ internal sealed class FrameSurface : IDisposable
     {
         if (_memDc != IntPtr.Zero)
         {
-            if (_dibOld != IntPtr.Zero) SelectObject(_memDc, _dibOld);
-            if (_dib != IntPtr.Zero) DeleteObject(_dib);
-            DeleteDC(_memDc);
+            if (_dibOld != IntPtr.Zero) Native.SelectObject(_memDc, _dibOld);
+            if (_dib != IntPtr.Zero) Native.DeleteObject(_dib);
+            Native.DeleteDC(_memDc);
         }
         _memDc = _dib = _dibOld = _bits = IntPtr.Zero;
         _w = _h = 0;
         _drawn = null;
     }
 
-    // ---------------- Win32 ----------------
-
-    [StructLayout(LayoutKind.Sequential)] private struct BITMAPINFO { public int Size, W, H; public short Planes, Bpp; public int Comp, SizeImg, XPpm, YPpm, ClrUsed, ClrImp; }
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-    [StructLayout(LayoutKind.Sequential)] private struct SIZE { public int W, H; }
-    [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
-    [StructLayout(LayoutKind.Sequential)] private struct BLENDFUNCTION { public byte BlendOp, BlendFlags, SourceConstantAlpha, AlphaFormat; }
-    [StructLayout(LayoutKind.Sequential)]
-    private unsafe struct UPDATELAYEREDWINDOWINFO
-    {
-        public uint cbSize;
-        public IntPtr hdcDst;
-        public POINT* pptDst;
-        public SIZE* psize;
-        public IntPtr hdcSrc;
-        public POINT* pptSrc;
-        public uint crKey;
-        public BLENDFUNCTION* pblend;
-        public uint dwFlags;
-        public RECT* prcDirty;
-    }
-
-    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr o);
-    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
-    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
-    [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
-    [DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFO bmi, uint usage, out IntPtr bits, IntPtr section, uint offset);
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UpdateLayeredWindow(IntPtr h, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pptSrc, uint crKey, ref BLENDFUNCTION pblend, uint flags);
-    [DllImport("user32.dll", EntryPoint = "UpdateLayeredWindow", SetLastError = true)]
-    private static extern bool UpdateLayeredWindowAlpha(IntPtr h, IntPtr hdcDst, IntPtr pptDst, IntPtr psize, IntPtr hdcSrc, IntPtr pptSrc, uint crKey, ref BLENDFUNCTION pblend, uint flags);
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool UpdateLayeredWindowIndirect(IntPtr h, ref UPDATELAYEREDWINDOWINFO ulwi);
 }

@@ -156,7 +156,7 @@ public class SettingRow : Border
     public static Brush DisabledBrush() => Brush("Disabled", Color.FromRgb(0xA0, 0xA0, 0xA0));
     public static Brush SubtleBrush() => Brush("Subtle", Color.FromRgb(0x61, 0x61, 0x61));
 
-    private static SolidColorBrush Brush(string key, Color fallback)
+    internal static SolidColorBrush Brush(string key, Color fallback)
     {
         if (Application.Current?.TryFindResource(key) is SolidColorBrush b) return b;
         var nb = new SolidColorBrush(fallback);

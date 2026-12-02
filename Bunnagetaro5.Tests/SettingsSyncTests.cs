@@ -13,6 +13,7 @@ using Bunnagetaro5.Services;
 using Bunnagetaro5.Session;
 using Bunnagetaro5.Status;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -83,9 +84,6 @@ public class SettingsSyncTests : IDisposable
         if (err is not null) throw new AggregateException(err);
         return result;
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private CaptureSession MakeSession(ConfigStore cfg, Window owner)
     {

@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using Bunnagetaro5;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -156,9 +157,6 @@ public class EnvChecksTests : IDisposable
 
     /// <summary>使っているプリセットのモデルを変える（モデルはいつもプリセットごと）</summary>
     private static void SetModel(ConfigStore c, string model) => c.ActivePreset()!["model"] = model;
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private static void SetFld(object o, string name, object? v)
         => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(o, v);
@@ -384,7 +382,7 @@ public class EnvChecksTests : IDisposable
             Pump(w.Dispatcher, 200);
             var pc = FindCombo(w, "PresetCombo");
             Assert.NotNull(pc);
-            pc!.SelectedItem = "翻訳";          // 「翻訳」を編集（モデルはいつもプリセットごと。で［グローバル設定］は無くした）
+            pc!.SelectedItem = "翻訳";          // 「翻訳」を編集（モデルはいつもプリセットごと。修正J121 で［グローバル設定］は無くした）
             Pump(w.Dispatcher, 100);
             var cb = FindCombo(w, "ModelCombo");
             Assert.NotNull(cb);

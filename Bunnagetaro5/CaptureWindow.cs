@@ -215,8 +215,7 @@ public class CaptureWindow : Window
     /// <summary>テスト用: カーソル位置の取得（既定は GetCursorPos）</summary>
     internal Func<Native.POINT> CursorProvider = static () => Native.GetCursorPos(out var p) ? p : default;
     /// <summary>テスト用: Esc が押されているか</summary>
-    internal Func<bool> EscapeDown = static () => (GetAsyncKeyState(0x1B) & 0x8000) != 0;
-    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
+    internal Func<bool> EscapeDown = static () => (Native.GetAsyncKeyState(0x1B) & 0x8000) != 0;
 
     internal static bool IsTopOrLeftSizingEdge(int edge) =>
         edge is Native.WMSZ_LEFT or Native.WMSZ_TOP or Native.WMSZ_TOPLEFT

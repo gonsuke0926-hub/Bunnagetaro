@@ -36,12 +36,9 @@ public static class EnvInfo
     /// <summary>プロセスのDPIモード。0=非対応 1=System 2=PerMonitor（V2含む）。取れなければ -1</summary>
     public static int DpiAwareness()
     {
-        try { return GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext()); }
+        try { return Native.GetAwarenessFromDpiAwarenessContext(Native.GetThreadDpiAwarenessContext()); }
         catch { return -1; }
     }
-
-    [DllImport("user32.dll")] private static extern IntPtr GetThreadDpiAwarenessContext();
-    [DllImport("user32.dll")] private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr ctx);
 
     public readonly record struct Monitor(int X, int Y, int W, int H,
                                           int WorkX, int WorkY, int WorkW, int WorkH,
@@ -51,16 +48,16 @@ public static class EnvInfo
     public static List<Monitor> Monitors()
     {
         var list = new List<Monitor>();
-        MonitorEnumProc cb = (IntPtr hMon, IntPtr hdc, ref RECT _, IntPtr _) =>
+        Native.MonitorEnumProc cb = (IntPtr hMon, IntPtr hdc, ref Native.RECT _, IntPtr _) =>
         {
-            var mi = new MONITORINFOEX();
-            mi.cbSize = Marshal.SizeOf<MONITORINFOEX>();
-            if (GetMonitorInfoW(hMon, ref mi))
+            var mi = new Native.MONITORINFOEX();
+            mi.cbSize = Marshal.SizeOf<Native.MONITORINFOEX>();
+            if (Native.GetMonitorInfoW(hMon, ref mi))
             {
                 int dpi = 0;
                 try
                 {
-                    if (GetDpiForMonitor(hMon, MDT_EFFECTIVE_DPI, out uint dx, out uint _) == 0)
+                    if (Native.GetDpiForMonitor(hMon, MDT_EFFECTIVE_DPI, out uint dx, out uint _) == 0)
                         dpi = (int)dx;
                 }
                 catch { /* shcore の無い古い環境では0のまま */ }
@@ -73,38 +70,13 @@ public static class EnvInfo
             }
             return true;
         };
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, cb, IntPtr.Zero);
+        Native.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, cb, IntPtr.Zero);
         GC.KeepAlive(cb);   // デリゲートが列挙中にコレクトされないように
         return list;
     }
 
-    // ---- P/Invoke（このファイル専用） ----
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RECT { public int Left, Top, Right, Bottom; }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MONITORINFOEX
-    {
-        public int cbSize;
-        public RECT rcMonitor;
-        public RECT rcWork;
-        public uint dwFlags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
-        public string szDevice;
-    }
-
-    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdc, ref RECT rect, IntPtr data);
+    // ---- Win32 の定数（呼び出しは Native） ----
 
     private const uint MONITORINFOF_PRIMARY = 1;
     private const int MDT_EFFECTIVE_DPI = 0;
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc cb, IntPtr data);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool GetMonitorInfoW(IntPtr hMonitor, ref MONITORINFOEX info);
-
-    [DllImport("shcore.dll")]
-    private static extern int GetDpiForMonitor(IntPtr hMonitor, int dpiType, out uint dpiX, out uint dpiY);
 }

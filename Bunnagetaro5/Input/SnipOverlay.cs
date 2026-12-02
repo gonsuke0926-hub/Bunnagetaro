@@ -81,7 +81,7 @@ internal sealed class SnipOverlay
     internal IntPtr Hwnd => _hwnd;
 
     /// <summary>窓が画面に出ているか</summary>
-    internal bool IsVisible => _hwnd != IntPtr.Zero && IsWindowVisible(_hwnd);
+    internal bool IsVisible => _hwnd != IntPtr.Zero && Native.IsWindowVisible(_hwnd);
 
     /// <summary>専用スレッドが動いているか（テスト用）</summary>
     internal bool ThreadAlive => _thread is { IsAlive: true };
@@ -115,9 +115,9 @@ internal sealed class SnipOverlay
         int vw = v.Right - v.Left, vh = v.Bottom - v.Top;
         if (vw <= 0 || vh <= 0) throw new InvalidOperationException(Lang.T("仮想デスクトップの大きさが取れない", "could not get the virtual desktop size"));
 
-        var inst = GetModuleHandle(null);
+        var inst = Native.GetModuleHandle(null);
         EnsureClass(inst);
-        var h = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED,
+        var h = Native.CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED,
             ClassName, "", WS_POPUP, v.Left, v.Top, vw, vh, IntPtr.Zero, IntPtr.Zero, inst, IntPtr.Zero);
         if (h == IntPtr.Zero) throw new InvalidOperationException("CreateWindowEx " + Marshal.GetLastWin32Error());
         _hwnd = h;
@@ -132,9 +132,9 @@ internal sealed class SnipOverlay
         }
 
         // 絵を貼ってから見せる。HWND_TOPMOST = -1、SWP_NOMOVE|SWP_NOSIZE|SWP_SHOWWINDOW
-        SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+        Native.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
         Native.SetForegroundWindow(h);   // Esc を受け取る（今までの Activate と同じ）
-        SetFocus(h);
+        Native.SetFocus(h);
 
         _fadeStart = Stopwatch.GetTimestamp();
         _lastFlushTicks = 0;
@@ -282,8 +282,8 @@ internal sealed class SnipOverlay
         var h = _hwnd;
         if (h != IntPtr.Zero)
         {
-            try { if (GetCapture() == h) ReleaseCapture(); } catch { }
-            try { DestroyWindow(h); } catch (Exception ex) { AppLog.Error(Lang.T("SnipOverlay: 窓を壊せない", "SnipOverlay: could not destroy the window"), ex); }
+            try { if (Native.GetCapture() == h) Native.ReleaseCapture(); } catch { }
+            try { Native.DestroyWindow(h); } catch (Exception ex) { AppLog.Error(Lang.T("SnipOverlay: 窓を壊せない", "SnipOverlay: could not destroy the window"), ex); }
             Live.TryRemove(h, out _);
         }
         lock (_dibLock)
@@ -319,7 +319,7 @@ internal sealed class SnipOverlay
                 if (p is null) { Cancel(Lang.T("カーソル位置が取れない", "could not get the cursor position")); return IntPtr.Zero; }
                 _down = true;
                 _timeout.Stop();
-                SetCapture(hwnd);
+                Native.SetCapture(hwnd);
                 Began?.Invoke(p.Value.X, p.Value.Y);
                 return IntPtr.Zero;
             }
@@ -357,13 +357,13 @@ internal sealed class SnipOverlay
                 Live.TryRemove(hwnd, out _);
                 break;
         }
-        return DefWindowProc(hwnd, msg, wp, lp);
+        return Native.DefWindowProc(hwnd, msg, wp, lp);
     }
 
     // 窓の種類はプロセスで1つ（覆いは何度も作るので、そのたびに登録しない）
     private const string ClassName = "Bunnagetaro5SnipOverlay";
     private static readonly ConcurrentDictionary<IntPtr, SnipOverlay> Live = new();
-    private static readonly WndProc StaticProc = ProcThunk;   // GC されないよう保持
+    private static readonly Native.WndProc StaticProc = ProcThunk;   // GC されないよう保持
     private static readonly object ClassLock = new();
     private static bool _classReady;
 
@@ -372,15 +372,15 @@ internal sealed class SnipOverlay
         lock (ClassLock)
         {
             if (_classReady) return;
-            var wc = new WNDCLASSEX
+            var wc = new Native.WNDCLASSEX
             {
-                cbSize = Marshal.SizeOf<WNDCLASSEX>(),
+                cbSize = Marshal.SizeOf<Native.WNDCLASSEX>(),
                 lpfnWndProc = Marshal.GetFunctionPointerForDelegate(StaticProc),
                 hInstance = inst,
-                hCursor = LoadCursor(IntPtr.Zero, new IntPtr(IDC_CROSS)),   // 十字カーソル
+                hCursor = Native.LoadCursorNoEntry(IntPtr.Zero, new IntPtr(IDC_CROSS)),   // 十字カーソル
                 lpszClassName = ClassName,
             };
-            if (RegisterClassEx(ref wc) == 0)
+            if (Native.RegisterClassEx(ref wc) == 0)
             {
                 int err = Marshal.GetLastWin32Error();
                 if (err != 1410 /* ERROR_CLASS_ALREADY_EXISTS */) throw new InvalidOperationException("RegisterClassEx " + err);
@@ -400,7 +400,7 @@ internal sealed class SnipOverlay
             AppLog.Error(Lang.T($"SnipOverlay: メッセージ 0x{msg:X4} の処理で落ちた", $"SnipOverlay: crashed while handling message 0x{msg:X4}"), ex);
             return IntPtr.Zero;
         }
-        return DefWindowProc(hwnd, msg, wp, lp);
+        return Native.DefWindowProc(hwnd, msg, wp, lp);
     }
 
     // ---------------- Win32 ----------------
@@ -412,32 +412,4 @@ internal sealed class SnipOverlay
                        WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202, WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
     private const int VK_ESCAPE = 0x1B;
     private const int IDC_CROSS = 32515;
-
-    private delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct WNDCLASSEX
-    {
-        public int cbSize; public uint style; public IntPtr lpfnWndProc; public int cbClsExtra, cbWndExtra;
-        public IntPtr hInstance, hIcon, hCursor, hbrBackground;
-        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszMenuName;
-        [MarshalAs(UnmanagedType.LPWStr)] public string lpszClassName;
-        public IntPtr hIconSm;
-    }
-
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ushort RegisterClassEx(ref WNDCLASSEX c);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern IntPtr CreateWindowEx(uint ex, string cls, string name, uint style, int x, int y, int w, int h,
-        IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
-    [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr h, uint m, IntPtr w, IntPtr l);
-    [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr h);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
-    [DllImport("user32.dll")] private static extern IntPtr SetFocus(IntPtr h);
-    [DllImport("user32.dll")] private static extern IntPtr SetCapture(IntPtr h);
-    [DllImport("user32.dll")] private static extern IntPtr GetCapture();
-    [DllImport("user32.dll")] private static extern bool ReleaseCapture();
-    [DllImport("user32.dll")] private static extern IntPtr LoadCursor(IntPtr inst, IntPtr name);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
 }

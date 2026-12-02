@@ -10,6 +10,7 @@ using Bunnagetaro5;
 using Bunnagetaro5.Pages;
 using Bunnagetaro5.Services;
 using Xunit;
+using static Bunnagetaro5.Tests.TestUtil;
 
 namespace Bunnagetaro5.Tests;
 
@@ -70,9 +71,6 @@ public class BindTests : IDisposable
         }
         return null;
     }
-
-    private static object? Fld(object o, string name)
-        => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(o);
 
     private static void SetFld(object o, string name, object? v)
         => o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
